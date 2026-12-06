@@ -230,17 +230,7 @@
           <span id="history-summary-badge" class="px-4 py-2 rounded-full bg-white/95 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-extrabold shadow-2xs">
             <i class="fa-solid fa-clock-rotate-left mr-1"></i>きろく：せいかい 0問・クリア 0回
           </span>
-          <button type="button" onclick="openSaveCodeModal()"
-            class="px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-xs inline-flex items-center gap-1.5 transition btn-3d">
-            <i class="fa-solid fa-key"></i>
-            <span>きろくを保存・復元</span>
-          </button>
-          <button type="button" id="save-status-badge" onclick="openSaveCodeModal()"
-            class="px-3 py-1.5 rounded-full bg-sky-50/95 text-sky-700 border border-sky-200 text-xs font-extrabold shadow-2xs inline-flex items-center gap-1.5 cursor-pointer hover:brightness-95 transition"
-            title="クリックしてきろくコードの保存・復元を開く">
-            <i class="fa-solid fa-circle-info text-sky-500"></i>
-            <span>きろくコード対応</span>
-          </button>
+          <span id="storage-warning" role="status" class="hidden px-3 py-1.5 rounded-full bg-rose-50 text-rose-700 text-xs font-extrabold">記録を保存できません。ブラウザの設定を確認してください。</span>
         </div>
 
         <!-- 記録リセット -->
@@ -475,85 +465,6 @@
       </div>
     </div>
 
-    <!-- ==================== 5. きろく保存・復元モーダル（Googleサイト公開対応） ==================== -->
-    <div id="save-code-modal" onclick="if(event.target === this) closeSaveCodeModal()" class="hidden fixed inset-0 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 z-50">
-      <div class="bg-white rounded-3xl max-w-lg w-full flex flex-col border-4 border-indigo-300 shadow-2xl animate-pop overflow-hidden">
-        <!-- ヘッダー -->
-        <div class="px-5 py-3.5 bg-indigo-50 border-b-2 border-indigo-200 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-base shadow-xs">
-              <i class="fa-solid fa-key"></i>
-            </div>
-            <div>
-              <h3 class="text-base sm:text-lg font-extrabold text-slate-800 leading-tight">
-                きろくの保存・復元（あいことば）
-              </h3>
-              <p class="text-[11px] font-bold text-indigo-700">
-                Googleサイト公開後も、このコードで続きから遊べます
-              </p>
-            </div>
-          </div>
-          <button onclick="closeSaveCodeModal()" class="w-9 h-9 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-200 text-slate-700 flex items-center justify-center btn-3d" title="とじる">
-            <i class="fa-solid fa-xmark text-base"></i>
-          </button>
-        </div>
-
-        <!-- 本体 -->
-        <div class="p-5 flex flex-col gap-4 overflow-y-auto">
-          <!-- 1. いまの記録を保存（コピー） -->
-          <div class="rounded-2xl bg-amber-50/80 border-2 border-amber-200 p-4 flex flex-col gap-2.5">
-            <div class="flex items-center justify-between">
-              <span class="text-xs sm:text-sm font-extrabold text-amber-950">
-                <i class="fa-solid fa-floppy-disk text-amber-600 mr-1"></i>1. いまの記録をのこす（コピー）
-              </span>
-              <span class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-[10px] font-extrabold">
-                メモ帳などに保存
-              </span>
-            </div>
-            <p class="text-xs font-bold text-slate-600 leading-relaxed">
-              終わるときに下の「きろくコード」をコピーして、連絡帳やメモに貼り付けておこう！
-            </p>
-            <div class="flex items-center gap-2">
-              <input id="export-save-code-input" type="text" readonly
-                class="flex-1 px-3 py-2.5 rounded-xl bg-white border-2 border-amber-300 text-slate-800 font-mono font-extrabold text-xs sm:text-sm tracking-wider select-all focus:outline-none" />
-              <button type="button" onclick="copySaveCodeToClipboard()"
-                class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs sm:text-sm shrink-0 btn-3d">
-                <i class="fa-solid fa-copy mr-1"></i>コピー
-              </button>
-            </div>
-          </div>
-
-          <!-- 2. 前回の記録を復元（貼り付け） -->
-          <div class="rounded-2xl bg-sky-50/80 border-2 border-sky-200 p-4 flex flex-col gap-2.5">
-            <span class="text-xs sm:text-sm font-extrabold text-sky-950">
-              <i class="fa-solid fa-folder-open text-sky-600 mr-1"></i>2. 前回の記録からつづける（復元）
-            </span>
-            <p class="text-xs font-bold text-slate-600 leading-relaxed">
-              前にコピーした「きろくコード」を貼り付けて「復元する」を押すと、星やレベルがもどるよ！
-            </p>
-            <div class="flex items-center gap-2">
-              <input id="import-save-code-input" type="text" placeholder="例：KS-09-09-09-000-00-0"
-                class="flex-1 px-3 py-2.5 rounded-xl bg-white border-2 border-sky-300 text-slate-800 font-mono font-extrabold text-xs sm:text-sm tracking-wider focus:outline-none focus:border-indigo-500" />
-              <button type="button" onclick="restoreFromSaveCode()"
-                class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shrink-0 btn-3d">
-                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>復元する
-              </button>
-            </div>
-          </div>
-
-          <!-- フィードバック表示 -->
-          <div id="save-code-feedback" class="hidden rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold text-center"></div>
-        </div>
-
-        <!-- フッター -->
-        <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
-          <button onclick="closeSaveCodeModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-xs sm:text-sm btn-3d">
-            とじる
-          </button>
-        </div>
-      </div>
-    </div>
-
   </main>
 
   <!-- ==================== JavaScript ==================== -->
@@ -627,340 +538,71 @@
         icon.className = 'fa-solid fa-volume-xmark';
         btn.classList.add('opacity-50');
       }
+      ProgressStore.save();
     }
 
     /* ==========================================================================
        2. グローバル設定（方眼ON/OFF・レベル解放管理・画面遷移）
        ========================================================================== */
-    function updateSaveStatusUI(state, text) {
-      const badge = document.getElementById('save-status-badge');
-      if (!badge) return;
-      if (state === 'saving' || state === 'loading') {
-        badge.className = 'px-3 py-1.5 rounded-full bg-amber-50/95 text-amber-700 border border-amber-200 text-xs font-extrabold shadow-2xs inline-flex items-center gap-1.5 cursor-pointer';
-        badge.innerHTML = `<i class="fa-solid fa-rotate fa-spin text-amber-500"></i><span>${text || '保存中...'}</span>`;
-      } else if (state === 'manual') {
-        badge.className = 'px-3 py-1.5 rounded-full bg-sky-50/95 text-sky-700 border border-sky-200 text-xs font-extrabold shadow-2xs inline-flex items-center gap-1.5 cursor-pointer hover:brightness-95 transition';
-        badge.innerHTML = `<i class="fa-solid fa-circle-info text-sky-500"></i><span>${text || 'きろくコード保存'}</span>`;
-      } else {
-        badge.className = 'px-3 py-1.5 rounded-full bg-emerald-50/95 text-emerald-700 border border-emerald-200 text-xs font-extrabold shadow-2xs inline-flex items-center gap-1.5 cursor-pointer hover:brightness-95 transition';
-        badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i><span>自動保存済み</span>`;
-      }
-    }
-
-    /* ==========================================================================
-       2-B. きろくコード（保存・復元）マネージャー（Googleサイト公開環境でも確実に動作）
-       ========================================================================== */
-    const SaveCodeManager = {
-      encodeMask(clearedArr) {
-        let mask = 0;
-        if (clearedArr.includes(1)) mask |= 1;
-        if (clearedArr.includes(2)) mask |= 2;
-        if (clearedArr.includes(3)) mask |= 4;
-        return mask;
-      },
-
-      decodeMask(mask) {
-        const arr = [];
-        if (mask & 1) arr.push(1);
-        if (mask & 2) arr.push(2);
-        if (mask & 4) arr.push(3);
-        return arr;
-      },
-
-      calcChecksum(rawStr) {
-        let sum = 0;
-        for (let i = 0; i < rawStr.length; i++) {
-          sum = (sum + rawStr.charCodeAt(i) * (i + 1)) % 36;
-        }
-        return sum.toString(36).toUpperCase();
-      },
-
-      generate() {
-        const d = ProgressStore.data;
-        const p1 = (d.triangle.unlocked * 8 + this.encodeMask(d.triangle.cleared)).toString(36).toUpperCase().padStart(2, '0');
-        const p2 = (d.quad.unlocked * 8 + this.encodeMask(d.quad.cleared)).toString(36).toUpperCase().padStart(2, '0');
-        const p3 = (d.mix.unlocked * 8 + this.encodeMask(d.mix.cleared)).toString(36).toUpperCase().padStart(2, '0');
-        const cor = Math.min(46655, Math.max(0, Number(d.stats.totalCorrect) || 0)).toString(36).toUpperCase().padStart(3, '0');
-        const clr = Math.min(1295, Math.max(0, Number(d.stats.totalClears) || 0)).toString(36).toUpperCase().padStart(2, '0');
-        const body = `KS-${p1}-${p2}-${p3}-${cor}-${clr}`;
-        const chk = this.calcChecksum(body);
-        return `${body}-${chk}`;
-      },
-
-      parse(inputText) {
-        if (!inputText || typeof inputText !== 'string') return null;
-        // 全角英数字・全角ハイフンを半角へ正規化
-        const normalized = inputText
-          .trim()
-          .replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
-          .replace(/[ー―‐－]/g, '-')
-          .replace(/\s+/g, '')
-          .toUpperCase();
-
-        const parts = normalized.split('-');
-        if (parts.length !== 7 || parts[0] !== 'KS') return null;
-
-        const body = parts.slice(0, 6).join('-');
-        const expectedChk = this.calcChecksum(body);
-        if (parts[6] !== expectedChk) return null;
-
-        const v1 = parseInt(parts[1], 36);
-        const v2 = parseInt(parts[2], 36);
-        const v3 = parseInt(parts[3], 36);
-        const totalCorrect = parseInt(parts[4], 36);
-        const totalClears = parseInt(parts[5], 36);
-
-        if ([v1, v2, v3, totalCorrect, totalClears].some(n => isNaN(n) || n < 0)) return null;
-
-        const tU = Math.floor(v1 / 8);
-        const tC = v1 % 8;
-        const qU = Math.floor(v2 / 8);
-        const qC = v2 % 8;
-        const mU = Math.floor(v3 / 8);
-        const mC = v3 % 8;
-
-        if (![tU, qU, mU].every(u => u >= 1 && u <= 3)) return null;
-
-        return {
-          triangle: { unlocked: tU, cleared: this.decodeMask(tC) },
-          quad:     { unlocked: qU, cleared: this.decodeMask(qC) },
-          mix:      { unlocked: mU, cleared: this.decodeMask(mC) },
-          stats:    { totalCorrect, totalClears }
-        };
-      }
-    };
-
-    function showSaveCodeFeedback(message, isError = false) {
-      const fb = document.getElementById('save-code-feedback');
-      if (!fb) return;
-      fb.textContent = message;
-      fb.className = isError
-        ? 'rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold text-center bg-rose-50 text-rose-700 border border-rose-200 animate-shake'
-        : 'rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold text-center bg-emerald-50 text-emerald-800 border border-emerald-200 animate-pop';
-      fb.classList.remove('hidden');
-    }
-
-    function openSaveCodeModal() {
-      SoundFX.click();
-      const exportInput = document.getElementById('export-save-code-input');
-      const importInput = document.getElementById('import-save-code-input');
-      const fb = document.getElementById('save-code-feedback');
-      if (exportInput) exportInput.value = SaveCodeManager.generate();
-      if (importInput) importInput.value = '';
-      if (fb) fb.classList.add('hidden');
-      document.getElementById('save-code-modal').classList.remove('hidden');
-    }
-
-    function closeSaveCodeModal() {
-      SoundFX.click();
-      document.getElementById('save-code-modal').classList.add('hidden');
-    }
-
-    function copySaveCodeToClipboard() {
-      const input = document.getElementById('export-save-code-input');
-      if (!input) return;
-      input.focus();
-      input.select();
-      input.setSelectionRange(0, 999);
-      let ok = false;
-      try {
-        ok = document.execCommand('copy');
-      } catch (e) {}
-
-      if (ok) {
-        SoundFX.correct();
-        showSaveCodeFeedback('きろくコードをコピーしました！メモ帳や連絡帳に貼り付けて保存してね。', false);
-      } else {
-        SoundFX.click();
-        showSaveCodeFeedback('上のコードを選択してコピーしてね！', false);
-      }
-    }
-
-    function restoreFromSaveCode() {
-      const input = document.getElementById('import-save-code-input');
-      if (!input) return;
-      const parsed = SaveCodeManager.parse(input.value);
-      if (!parsed) {
-        SoundFX.wrong();
-        showSaveCodeFeedback('コードが正しくありません。文字が欠けていないか確認してね！', true);
-        return;
-      }
-
-      SoundFX.clear();
-      ProgressStore.data.triangle = parsed.triangle;
-      ProgressStore.data.quad = parsed.quad;
-      ProgressStore.data.mix = parsed.mix;
-      ProgressStore.data.stats = parsed.stats;
-      ProgressStore.save();
-      renderHomeUI();
-
-      const exportInput = document.getElementById('export-save-code-input');
-      if (exportInput) exportInput.value = SaveCodeManager.generate();
-      showSaveCodeFeedback('前回のきろくを復元しました！続きから挑戦しよう！', false);
-    }
-
+    // このアプリ専用のブラウザ内保存（同一オリジンの他アプリと区別）
     const ProgressStore = {
-      isApplyingRemote: false,
-      hasDirtyChanges: false,
-      updatedAt: 0,
-      data: {
-        triangle: { unlocked: 1, cleared: [] },
-        quad:     { unlocked: 1, cleared: [] },
-        mix:      { unlocked: 1, cleared: [] },
-        stats:    { totalCorrect: 0, totalClears: 0 }
+      key: 'kakudai-shukushou.progress.v1:' + location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/'),
+      defaults() {
+        return { triangle: { unlocked: 1, cleared: [] }, quad: { unlocked: 1, cleared: [] }, mix: { unlocked: 1, cleared: [] }, stats: { totalCorrect: 0, totalClears: 0 } };
       },
-
-      buildPayload() {
-        return {
-          triangle: {
-            unlocked: this.data.triangle.unlocked,
-            cleared: [...this.data.triangle.cleared]
-          },
-          quad: {
-            unlocked: this.data.quad.unlocked,
-            cleared: [...this.data.quad.cleared]
-          },
-          mix: {
-            unlocked: this.data.mix.unlocked,
-            cleared: [...this.data.mix.cleared]
-          },
-          stats: {
-            totalCorrect: this.data.stats.totalCorrect || 0,
-            totalClears: this.data.stats.totalClears || 0
-          },
-          showGrid: AppState.showGrid,
-          selectedMode: AppState.selectedMode,
-          selectedLevel: AppState.selectedLevel,
-          updatedAt: this.updatedAt || Date.now()
-        };
+      data: null,
+      warn(failed) {
+        document.getElementById('storage-warning')?.classList.toggle('hidden', !failed);
       },
-
-      applyRemoteData(parsed) {
-        if (!parsed || typeof parsed !== 'object') return;
-        this.isApplyingRemote = true;
+      load() {
+        this.data = this.defaults();
         try {
-          const incomingTime = typeof parsed.updatedAt === 'number'
-            ? parsed.updatedAt
-            : (parsed.updatedAt ? Date.parse(parsed.updatedAt) || 0 : 0);
-
-          // 初回ロード完了前にユーザーが操作していた場合は進捗を統合する
-          if (this.hasDirtyChanges) {
-            ['triangle', 'quad', 'mix'].forEach(m => {
-              if (parsed[m]) {
-                const remoteUnlocked = Number(parsed[m].unlocked) || 1;
-                const remoteCleared = Array.isArray(parsed[m].cleared) ? parsed[m].cleared : [];
-                this.data[m].unlocked = Math.max(this.data[m].unlocked, Math.min(3, Math.max(1, remoteUnlocked)));
-                const mergedCleared = new Set([
-                  ...this.data[m].cleared,
-                  ...remoteCleared.filter(lv => lv >= 1 && lv <= 3)
-                ]);
-                this.data[m].cleared = Array.from(mergedCleared).sort((a, b) => a - b);
-              }
-            });
-            if (parsed.stats) {
-              this.data.stats.totalCorrect = Math.max(this.data.stats.totalCorrect || 0, Number(parsed.stats.totalCorrect) || 0);
-              this.data.stats.totalClears = Math.max(this.data.stats.totalClears || 0, Number(parsed.stats.totalClears) || 0);
-            }
-            this.hasDirtyChanges = false;
-            this.updatedAt = Date.now();
-            renderHomeUI();
-            if (window.CloudProgress && typeof window.CloudProgress.save === 'function') {
-              window.CloudProgress.save(this.buildPayload(), updateSaveStatusUI);
-            }
-            return;
+          const raw = localStorage.getItem(this.key);
+          if (!raw) { this.save(); return; }
+          const saved = JSON.parse(raw);
+          if (!saved || typeof saved !== 'object') throw new Error('Invalid save');
+          for (const mode of ['triangle', 'quad', 'mix']) {
+            const item = saved.data?.[mode];
+            if (!item) continue;
+            const cleared = [...new Set((Array.isArray(item.cleared) ? item.cleared : []).filter(v => [1,2,3].includes(v)))].sort();
+            const unlocked = Math.max(1, Math.min(3, Math.max(Number.isInteger(item.unlocked) ? item.unlocked : 1, ...cleared.map(v => v + 1))));
+            this.data[mode] = { unlocked, cleared };
           }
-
-          if (incomingTime > 0) {
-            this.updatedAt = incomingTime;
+          for (const key of ['totalCorrect', 'totalClears']) {
+            const value = saved.data?.stats?.[key];
+            this.data.stats[key] = Number.isSafeInteger(value) && value >= 0 ? value : 0;
           }
-
-          ['triangle', 'quad', 'mix'].forEach(m => {
-            if (parsed[m]) {
-              const unlocked = Number(parsed[m].unlocked);
-              const cleared = Array.isArray(parsed[m].cleared) ? parsed[m].cleared : [];
-              this.data[m] = {
-                unlocked: (unlocked >= 1 && unlocked <= 3) ? unlocked : 1,
-                cleared: cleared.filter(lv => lv >= 1 && lv <= 3)
-              };
-            }
-          });
-
-          if (parsed.stats) {
-            this.data.stats = {
-              totalCorrect: Number(parsed.stats.totalCorrect) || 0,
-              totalClears: Number(parsed.stats.totalClears) || 0
-            };
-          }
-
-          if (typeof parsed.showGrid === 'boolean' && AppState.showGrid !== parsed.showGrid) {
-            AppState.showGrid = parsed.showGrid;
-            applyGridVisualState();
-          }
-
-          if (parsed.selectedMode && ['triangle', 'quad', 'mix'].includes(parsed.selectedMode)) {
-            AppState.selectedMode = parsed.selectedMode;
-          }
-          if (parsed.selectedLevel && [1, 2, 3].includes(Number(parsed.selectedLevel))) {
-            const maxUnlocked = this.data[AppState.selectedMode]?.unlocked || 1;
-            AppState.selectedLevel = Math.min(Number(parsed.selectedLevel), maxUnlocked);
-          }
-
-          renderHomeUI();
-        } finally {
-          this.isApplyingRemote = false;
-        }
+          AppState.showGrid = saved.showGrid === true;
+          SoundFX.enabled = saved.soundEnabled !== false;
+          if (['triangle','quad','mix'].includes(saved.selectedMode)) AppState.selectedMode = saved.selectedMode;
+          if ([1,2,3].includes(saved.selectedLevel)) AppState.selectedLevel = Math.min(saved.selectedLevel, this.data[AppState.selectedMode].unlocked);
+          this.warn(false);
+        } catch (e) { console.warn('Progress load failed:', e); this.warn(true); }
       },
-
       save() {
-        if (this.isApplyingRemote) return;
-        this.updatedAt = Date.now();
-        this.hasDirtyChanges = true;
-
-        if (window.CloudProgress && window.CloudProgress.hasCloudConfig) {
-          updateSaveStatusUI('saving', '保存中...');
-          window.CloudProgress.save(this.buildPayload(), updateSaveStatusUI);
-        } else {
-          updateSaveStatusUI('manual', 'きろくコード保存');
-        }
+        try {
+          localStorage.setItem(this.key, JSON.stringify({ data: this.data, showGrid: AppState.showGrid, soundEnabled: SoundFX.enabled, selectedMode: AppState.selectedMode, selectedLevel: AppState.selectedLevel }));
+          this.warn(false);
+        } catch (e) { console.warn('Progress save failed:', e); this.warn(true); }
       },
-
       recordCorrectAnswer() {
-        this.data.stats.totalCorrect = (this.data.stats.totalCorrect || 0) + 1;
+        this.data.stats.totalCorrect++;
         this.save();
       },
-
       markCleared(mode, level) {
         const entry = this.data[mode];
         if (!entry) return false;
-        if (!entry.cleared.includes(level)) {
-          entry.cleared.push(level);
-          entry.cleared.sort((a, b) => a - b);
-        }
-        this.data.stats.totalClears = (this.data.stats.totalClears || 0) + 1;
-        let newlyUnlocked = false;
-        if (level < 3 && entry.unlocked < level + 1) {
-          entry.unlocked = level + 1;
-          newlyUnlocked = true;
-        }
+        if (!entry.cleared.includes(level)) { entry.cleared.push(level); entry.cleared.sort((a,b)=>a-b); }
+        this.data.stats.totalClears++;
+        const newlyUnlocked = level < 3 && entry.unlocked < level + 1;
+        if (newlyUnlocked) entry.unlocked = level + 1;
         this.save();
         return newlyUnlocked;
       },
-
       reset() {
-        this.data = {
-          triangle: { unlocked: 1, cleared: [] },
-          quad:     { unlocked: 1, cleared: [] },
-          mix:      { unlocked: 1, cleared: [] },
-          stats:    { totalCorrect: 0, totalClears: 0 }
-        };
-        this.hasDirtyChanges = false;
-        this.updatedAt = Date.now();
-        if (window.CloudProgress && window.CloudProgress.hasCloudConfig) {
-          updateSaveStatusUI('saving', 'リセット中...');
-          window.CloudProgress.save(this.buildPayload(), updateSaveStatusUI, true);
-        } else {
-          updateSaveStatusUI('manual', 'きろくコード保存');
-        }
+        this.data = this.defaults();
+        AppState.selectedLevel = 1;
+        this.save();
       }
     };
 
@@ -1881,8 +1523,9 @@
         if (QuizState.qIndex + 1 < QUIZ_TOTAL_QUESTIONS) {
           document.getElementById('quiz-next-btn').classList.remove('hidden');
         } else {
+          const newlyUnlocked = ProgressStore.markCleared(QuizState.mode, QuizState.level);
           setTimeout(() => {
-            completeQuizLevel();
+            completeQuizLevel(newlyUnlocked);
           }, 700);
         }
       } else {
@@ -1917,15 +1560,15 @@
       SoundFX.click();
       if (QuizState.level < 3) {
         AppState.selectedLevel = QuizState.level + 1;
+        ProgressStore.save();
         startQuizMode(QuizState.mode, QuizState.level + 1);
       } else {
         goHome();
       }
     }
 
-    function completeQuizLevel() {
+    function completeQuizLevel(newlyUnlocked) {
       SoundFX.clear();
-      const newlyUnlocked = ProgressStore.markCleared(QuizState.mode, QuizState.level);
       const modeLabel = MODE_LEVEL_THEME[QuizState.mode].modeLabel;
 
       document.getElementById('quiz-clear-title').textContent = `${modeLabel} レベル${QuizState.level} クリア！`;
@@ -2092,21 +1735,22 @@
         const fb = document.getElementById('mix-feedback');
 
         if (c1.pairId === c2.pairId) {
-          // ペア成立！
+          // ペア成立時点で記録を確定（演出中の再読み込みにも対応）
+          ProgressStore.recordCorrectAnswer();
+          const isFinalPair = MixState.matchedPairIds.length + 1 >= MIX_LEVEL_CONFIG[MixState.level].pairs;
+          const newlyUnlocked = isFinalPair ? ProgressStore.markCleared('mix', MixState.level) : false;
           setTimeout(() => {
             SoundFX.correct();
             MixState.matchedPairIds.push(c1.pairId);
             MixState.selectedCardIds = [];
             MixState.isChecking = false;
-            ProgressStore.recordCorrectAnswer();
-
             fb.innerHTML = `<span class="text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>ぴったり！<strong>「${c1.shape.name}」</strong>の 拡大・縮小ペア 発見！</span>`;
             renderMixBoard();
 
             const cfg = MIX_LEVEL_CONFIG[MixState.level];
             if (MixState.matchedPairIds.length >= cfg.pairs) {
               setTimeout(() => {
-                completeMixLevel();
+                completeMixLevel(newlyUnlocked);
               }, 450);
             }
           }, 260);
@@ -2133,9 +1777,8 @@
       }
     }
 
-    function completeMixLevel() {
+    function completeMixLevel(newlyUnlocked) {
       SoundFX.clear();
-      const newlyUnlocked = ProgressStore.markCleared('mix', MixState.level);
 
       document.getElementById('mix-clear-title').textContent = `ミックス レベル${MixState.level} クリア！`;
       document.getElementById('mix-clear-desc').textContent = `${MixState.moves}回の選択で すべての拡大・縮小ペアを見つけたよ！`;
@@ -2162,6 +1805,7 @@
       SoundFX.click();
       if (MixState.level < 3) {
         AppState.selectedLevel = MixState.level + 1;
+        ProgressStore.save();
         initMixStage(MixState.level + 1);
       } else {
         goHome();
@@ -2171,166 +1815,14 @@
     /* ==========================================================================
        6. 初期化
        ========================================================================== */
-    let uiBooted = false;
-    let cloudBooted = false;
-
-    window.bootApp = function () {
-      if (!uiBooted) {
-        uiBooted = true;
-        renderHomeUI();
-        updateSaveStatusUI('loading', 'きろく確認中...');
-      }
-
-      if (!cloudBooted && window.CloudProgress && typeof window.CloudProgress.init === 'function') {
-        cloudBooted = true;
-        window.CloudProgress.init(
-          (remoteData) => ProgressStore.applyRemoteData(remoteData),
-          updateSaveStatusUI
-        );
-      }
-    };
-
-    window.onload = function () {
-      window.bootApp();
-    };
-  </script>
-
-  <!-- 学習履歴の自動保存・自動復元モジュール -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    // ※Googleサイト公開時にクラウド自動保存を有効化したい場合は、ここにご自身の設定オブジェクトを貼り付けます
-    const CUSTOM_CLOUD_CONFIG = null;
-
-    window.CloudProgress = {
-      db: null,
-      user: null,
-      docRef: null,
-      unsubscribe: null,
-      isReady: false,
-      hasCloudConfig: false,
-      pendingPayload: null,
-      pendingOverwrite: false,
-
-      async init(onDataLoaded, onStatusChange) {
-        try {
-          const rawConfig = CUSTOM_CLOUD_CONFIG
-            || (typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null);
-
-          if (!rawConfig) {
-            this.hasCloudConfig = false;
-            this.isReady = true;
-            if (onStatusChange) onStatusChange('manual', 'きろくコード保存');
-            return;
-          }
-
-          this.hasCloudConfig = true;
-          if (onStatusChange) onStatusChange('loading', 'きろく読込中...');
-          const firebaseConfig = rawConfig;
-          const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-          const app = initializeApp(firebaseConfig);
-          const auth = getAuth(app);
-          this.db = getFirestore(app);
-
-          // ブラウザ再起動やタブ再オープン後も認証セッションを維持
-          try {
-            await setPersistence(auth, browserLocalPersistence);
-          } catch (persistErr) {
-            console.warn('Auth persistence fallback:', persistErr);
-          }
-
-          let cred;
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            cred = await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            cred = await signInAnonymously(auth);
-          }
-
-          this.user = cred.user;
-          if (!this.user) {
-            if (onStatusChange) onStatusChange('manual', 'きろくコード保存');
-            return;
-          }
-
-          const userId = this.user.uid;
-          this.docRef = doc(this.db, 'artifacts', appId, 'users', userId, 'learning_history', 'kakudai_shukuzu');
-
-          // 起動直後に保存済みデータを確実に取得して復元
-          const initialSnap = await getDoc(this.docRef);
-          if (initialSnap.exists() && typeof onDataLoaded === 'function') {
-            onDataLoaded(initialSnap.data());
-          }
-
-          this.isReady = true;
-
-          // 読み込み完了前に発生していた保存リクエストがあれば反映
-          if (this.pendingPayload) {
-            const payloadToSave = this.pendingPayload;
-            const overwrite = this.pendingOverwrite;
-            this.pendingPayload = null;
-            this.pendingOverwrite = false;
-            await this.save(payloadToSave, onStatusChange, overwrite);
-          } else if (onStatusChange) {
-            onStatusChange('saved', '自動保存済み');
-          }
-
-          // 以降のリアルタイム同期
-          this.unsubscribe = onSnapshot(
-            this.docRef,
-            (snap) => {
-              if (snap.exists() && typeof onDataLoaded === 'function') {
-                onDataLoaded(snap.data());
-              }
-              if (onStatusChange) onStatusChange('saved', '自動保存済み');
-            },
-            (error) => {
-              console.error('Progress sync error:', error);
-              if (onStatusChange) onStatusChange('manual', 'きろくコード保存');
-            }
-          );
-        } catch (err) {
-          console.error('Progress init error:', err);
-          this.hasCloudConfig = false;
-          this.isReady = true;
-          if (onStatusChange) onStatusChange('manual', 'きろくコード保存');
-        }
-      },
-
-      async save(payload, onStatusChange, overwrite = false) {
-        if (!this.hasCloudConfig) {
-          if (onStatusChange) onStatusChange('manual', 'きろくコード保存');
-          return;
-        }
-        if (!this.isReady || !this.user || !this.docRef) {
-          this.pendingPayload = payload;
-          this.pendingOverwrite = overwrite;
-          if (onStatusChange) onStatusChange('saving', '保存待機中...');
-          return;
-        }
-        try {
-          if (onStatusChange) onStatusChange('saving', '保存中...');
-          await setDoc(
-            this.docRef,
-            {
-              ...payload,
-              updatedAt: payload.updatedAt || Date.now()
-            },
-            overwrite ? {} : { merge: true }
-          );
-          ProgressStore.hasDirtyChanges = false;
-          if (onStatusChange) onStatusChange('saved', '自動保存済み');
-        } catch (err) {
-          console.error('Progress save error:', err);
-          if (onStatusChange) onStatusChange('manual', 'きろくコード保存');
-        }
-      }
-    };
-
-    if (typeof window.bootApp === 'function') {
-      window.bootApp();
+    function bootApp() {
+      ProgressStore.load();
+      applyGridVisualState();
+      document.getElementById('sound-icon').className = SoundFX.enabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+      document.getElementById('sound-btn').classList.toggle('opacity-50', !SoundFX.enabled);
+      renderHomeUI();
     }
+    bootApp();
   </script>
 </body>
 </html>
