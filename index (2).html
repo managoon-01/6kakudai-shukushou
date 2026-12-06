@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>拡大図と縮図マスター（小学6年算数）</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    body {
+      font-family: 'M PLUS Rounded 1c', 'Inter', sans-serif;
+      background-color: #F1F5F9;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: #1E293B;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 押し心地のあるボタン */
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.18);
+    }
+    .btn-3d:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.18);
+    }
+
+    /* 図形カード */
+    .shape-card {
+      transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s ease, border-color 0.15s ease, opacity 0.25s ease;
+    }
+    .shape-card:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 20px -5px rgba(15, 23, 42, 0.12);
+    }
+    .shape-card:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    /* 方眼グリッド（SVG背景用） */
+    .svg-grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(99, 102, 241, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(99, 102, 241, 0.14) 1px, transparent 1px);
+      background-size: 16px 16px;
+      background-position: center center;
+    }
+
+    /* アニメーション */
+    @keyframes popIn {
+      0% { transform: scale(0.88); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .animate-shake {
+      animation: shake 0.34s ease-in-out;
+    }
+
+    @keyframes matchFade {
+      0% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(0.85); opacity: 0.22; }
+    }
+    .card-matched {
+      animation: matchFade 0.35s ease forwards;
+      pointer-events: none;
+    }
+
+    /* 縦並びレベルカード（画像風の立体ボトムライン） */
+    .level-row-card {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+    .level-row-card:hover:not(.is-locked) {
+      transform: translateY(-2px);
+    }
+    .level-row-card:active:not(.is-locked) {
+      transform: translateY(2px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 全画面方眼上のフローティングコントロール ==================== -->
+  <div class="w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-3.5 flex items-center justify-between gap-2 z-30">
+    <!-- 左上：プレイ中のみ表示するホームボタン -->
+    <div>
+      <button id="header-home-btn" onclick="goHome()" class="hidden px-4 py-2 rounded-2xl bg-white/95 hover:bg-indigo-50 border-2 border-indigo-200 text-indigo-700 font-extrabold text-xs sm:text-sm lg:text-base shadow-xs btn-3d">
+        <i class="fa-solid fa-house mr-1.5"></i>ホームへもどる
+      </button>
+    </div>
+
+    <!-- 右上：方眼ON/OFF・音量ON/OFF（プレイ中は図形図鑑もここに表示） -->
+    <div class="flex items-center gap-2 ml-auto">
+      <!-- プレイ中用：図形図鑑ボタン -->
+      <button id="play-zukan-btn" onclick="openZukanModal()" class="hidden px-3.5 py-2 rounded-2xl bg-amber-100/95 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-xs btn-3d" title="各図形の名前と特徴を見る">
+        <i class="fa-solid fa-book-open text-amber-700"></i>
+        <span>図形図鑑</span>
+      </button>
+
+      <!-- 方眼（グリッド）補助ON/OFF -->
+      <button id="grid-toggle-btn" onclick="toggleGrid()" class="px-3.5 py-2 rounded-2xl bg-white/95 hover:bg-slate-100 border-2 border-slate-300 text-slate-700 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-xs btn-3d" title="方眼のマス目を表示">
+        <i class="fa-solid fa-border-all"></i>
+        <span id="grid-toggle-label">方眼：OFF</span>
+      </button>
+
+      <!-- 効果音ON/OFF -->
+      <button id="sound-btn" onclick="toggleSound()" class="w-10 h-10 rounded-2xl bg-white/95 hover:bg-slate-100 border-2 border-slate-300 text-slate-700 flex items-center justify-center shadow-xs btn-3d" title="効果音のON/OFF">
+        <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== メインエリア ==================== -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-4 flex flex-col">
+
+    <!-- ==================== 1. ホーム画面 ==================== -->
+    <section id="view-home" class="flex-1 flex flex-col justify-between gap-3 sm:gap-4 animate-pop">
+      <!-- 上部タイトルエリア ＋ 右側独立「図形図鑑」ボタン（赤枠位置） -->
+      <div class="relative flex flex-col md:flex-row items-center justify-center gap-3 pt-1">
+        <!-- 中央タイトル -->
+        <div class="text-center">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-100/95 text-indigo-800 text-xs sm:text-sm font-extrabold mb-1.5 shadow-2xs">
+            <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
+            <span>小学6年算数「拡大図と縮図」マスター</span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-800 tracking-tight leading-tight">
+            拡大・縮小の図形を 見極めよう！
+          </h1>
+        </div>
+
+        <!-- 赤枠位置に独立して設置する「図形図鑑」ボタン -->
+        <div class="md:absolute md:right-0 md:top-1/2 md:-translate-y-1/2">
+          <button onclick="openZukanModal()"
+            class="px-5 py-2.5 sm:px-6 sm:py-3 rounded-2xl bg-gradient-to-b from-amber-100 to-amber-200 hover:from-amber-200 hover:to-amber-300 border-2 border-amber-400 text-amber-950 font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-sm btn-3d"
+            title="各図形の名前と特徴を見る">
+            <span class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center text-sm shadow-2xs">
+              <i class="fa-solid fa-book-open"></i>
+            </span>
+            <span>図形図鑑</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ロック通知メッセージ（未解放レベルをタップしたとき表示） -->
+      <div id="level-lock-notice" class="hidden max-w-2xl w-full mx-auto px-4 py-2 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-extrabold text-center"></div>
+
+      <!-- 3モード（横並び） × 3レベル（各モード内で縦並び）＝ 枠いっぱいに大きく表示 -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 lg:gap-6 w-full flex-1 items-stretch">
+        <!-- カラム1：三角形モード -->
+        <div id="mode-col-triangle" class="bg-white/95 rounded-3xl p-3.5 sm:p-5 lg:p-6 border-3 border-rose-200 shadow-sm flex flex-col gap-3 sm:gap-4 transition min-w-0">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-rose-100">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-rose-500 text-white flex items-center justify-center text-base sm:text-xl shadow-xs shrink-0">
+                <i class="fa-solid fa-play -rotate-90"></i>
+              </div>
+              <div class="min-w-0">
+                <h3 class="text-base sm:text-lg lg:text-2xl font-extrabold text-slate-800 leading-tight truncate">三角形モード</h3>
+                <p id="mode-progress-triangle" class="text-xs sm:text-sm font-extrabold text-rose-600 truncate">☆☆☆ 0/3</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-extrabold shrink-0">全5問</span>
+          </div>
+          <!-- 縦3枠（レベル1〜3） -->
+          <div id="mode-levels-triangle" class="flex flex-col justify-between gap-2.5 sm:gap-3.5 flex-1"></div>
+        </div>
+
+        <!-- カラム2：四角形モード -->
+        <div id="mode-col-quad" class="bg-white/95 rounded-3xl p-3.5 sm:p-5 lg:p-6 border-3 border-sky-200 shadow-sm flex flex-col gap-3 sm:gap-4 transition min-w-0">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-sky-100">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-base sm:text-xl shadow-xs shrink-0">
+                <i class="fa-solid fa-vector-square"></i>
+              </div>
+              <div class="min-w-0">
+                <h3 class="text-base sm:text-lg lg:text-2xl font-extrabold text-slate-800 leading-tight truncate">四角形モード</h3>
+                <p id="mode-progress-quad" class="text-xs sm:text-sm font-extrabold text-sky-600 truncate">☆☆☆ 0/3</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-extrabold shrink-0">全5問</span>
+          </div>
+          <!-- 縦3枠（レベル1〜3） -->
+          <div id="mode-levels-quad" class="flex flex-col justify-between gap-2.5 sm:gap-3.5 flex-1"></div>
+        </div>
+
+        <!-- カラム3：ミックス（ペア探し） -->
+        <div id="mode-col-mix" class="bg-white/95 rounded-3xl p-3.5 sm:p-5 lg:p-6 border-3 border-amber-200 shadow-sm flex flex-col gap-3 sm:gap-4 transition min-w-0">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-amber-100">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-base sm:text-xl shadow-xs shrink-0">
+                <i class="fa-solid fa-shapes"></i>
+              </div>
+              <div class="min-w-0">
+                <h3 class="text-base sm:text-lg lg:text-2xl font-extrabold text-slate-800 leading-tight truncate">ミックス</h3>
+                <p id="mode-progress-mix" class="text-xs sm:text-sm font-extrabold text-amber-600 truncate">☆☆☆ 0/3</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold shrink-0">ペア探し</span>
+          </div>
+          <!-- 縦3枠（レベル1〜3） -->
+          <div id="mode-levels-mix" class="flex flex-col justify-between gap-2.5 sm:gap-3.5 flex-1"></div>
+        </div>
+      </div>
+
+      <!-- 学習履歴サマリー＆クリア記録リセット -->
+      <div class="w-full flex flex-wrap items-center justify-between gap-3 pt-1">
+        <!-- 学習履歴サマリー＆保存・復元コントロール -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="history-summary-badge" class="px-4 py-2 rounded-full bg-white/95 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-extrabold shadow-2xs">
+            <i class="fa-solid fa-clock-rotate-left mr-1"></i>きろく：せいかい 0問・クリア 0回
+          </span>
+          <span id="storage-warning" role="status" class="hidden px-3 py-1.5 rounded-full bg-rose-50 text-rose-700 text-xs font-extrabold">記録を保存できません。ブラウザの設定を確認してください。</span>
+        </div>
+
+        <!-- 記録リセット -->
+        <div id="reset-progress-wrap" class="flex items-center gap-2">
+          <button id="reset-trigger-btn" onclick="showResetConfirm()"
+            class="px-5 py-2 rounded-full bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-500 text-emerald-900 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-xs transition btn-3d">
+            <i class="fa-solid fa-rotate-left text-emerald-700"></i>
+            <span>クリア記録をリセット</span>
+          </button>
+          <div id="reset-confirm-box" class="hidden flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-50 border-2 border-emerald-500 text-xs sm:text-sm font-extrabold text-emerald-950 shadow-xs">
+            <span>本当にリセットする？</span>
+            <button onclick="resetAllProgress()" class="px-3 py-0.5 rounded-full bg-rose-500 text-white hover:bg-rose-600 transition">はい</button>
+            <button onclick="hideResetConfirm()" class="px-3 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">やめる</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 選択モード画面（三角形・四角形） ==================== -->
+    <section id="view-quiz" class="hidden flex-1 flex flex-col gap-3 sm:gap-4 animate-pop relative">
+      <!-- ステータスバー -->
+      <div class="bg-white/95 rounded-2xl px-4 py-3 sm:px-6 sm:py-3.5 border-2 border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <span id="quiz-mode-badge" class="px-3.5 py-1 rounded-xl font-extrabold text-xs sm:text-base"></span>
+          <span id="quiz-level-badge" class="px-3.5 py-1 rounded-xl bg-slate-800 text-white font-extrabold text-xs sm:text-base"></span>
+          <span id="quiz-progress-badge" class="px-3.5 py-1 rounded-xl bg-indigo-100 text-indigo-800 font-extrabold text-xs sm:text-base"></span>
+          <span id="quiz-choices-badge" class="text-xs sm:text-base font-extrabold text-slate-500 hidden sm:inline"></span>
+        </div>
+        <div class="flex items-center gap-4 text-sm sm:text-base font-extrabold">
+          <span class="text-emerald-600"><i class="fa-solid fa-fire mr-1"></i>れんぞく：<span id="quiz-streak">0</span></span>
+          <span class="text-indigo-600"><i class="fa-solid fa-check-double mr-1"></i>せいかい：<span id="quiz-score">0</span></span>
+        </div>
+      </div>
+
+      <!-- メイン2カラム（画面いっぱいに大きく表示） -->
+      <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+
+        <!-- お題（元の図形）パネル -->
+        <div class="lg:col-span-4 bg-white/95 rounded-3xl p-4 sm:p-6 border-2 border-slate-200 shadow-sm flex flex-col items-center justify-between">
+          <!-- 拡大 or 縮小 バナー -->
+          <div id="quiz-question-banner" class="w-full py-3 px-4 rounded-2xl text-center font-extrabold text-lg sm:text-xl lg:text-2xl shadow-xs">
+            <!-- JSで設定 -->
+          </div>
+
+          <div class="flex flex-col items-center my-2">
+            <div class="text-xs sm:text-sm font-extrabold text-slate-500 mb-2 flex items-center gap-1.5">
+              <span>もとの図形：</span>
+              <span id="quiz-shape-name" class="px-3 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200 text-sm sm:text-base"></span>
+            </div>
+
+            <!-- 元の図形SVG（大きく見やすいサイズ） -->
+            <div class="quiz-svg-wrap w-48 h-48 sm:w-60 sm:h-60 xl:w-68 xl:h-68 max-w-full aspect-square rounded-3xl bg-slate-50 border-2 border-slate-200 flex items-center justify-center relative overflow-hidden p-2">
+              <svg id="quiz-base-svg" viewBox="-120 -120 240 240" preserveAspectRatio="xMidYMid meet" class="w-full h-full"></svg>
+            </div>
+          </div>
+
+          <div class="w-full flex flex-col gap-2.5">
+            <!-- フィードバック表示 -->
+            <div id="quiz-feedback" class="w-full min-h-[64px] rounded-2xl p-3 text-center text-sm sm:text-base font-extrabold flex items-center justify-center bg-slate-50 text-slate-600 border border-slate-200">
+              右（下）の中から ぴったり合う図形を 1つ選ぼう！
+            </div>
+
+            <!-- 次へボタン（正解時に表示） -->
+            <button id="quiz-next-btn" onclick="nextQuizQuestion()"
+              class="hidden w-full py-3.5 sm:py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-lg sm:text-xl btn-3d animate-pop">
+              つぎの問題へ <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 図形候補グリッド -->
+        <div class="lg:col-span-8 bg-white/95 rounded-3xl p-4 sm:p-6 border-2 border-slate-200 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3.5">
+            <span class="text-sm sm:text-base font-extrabold text-slate-600">
+              <i class="fa-solid fa-hand-pointer text-indigo-500 mr-1.5"></i>正しい図形をタップして選ぼう
+            </span>
+            <span id="quiz-rotation-note" class="hidden px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs sm:text-sm font-extrabold">
+              <i class="fa-solid fa-rotate mr-1"></i>回転した図形もあるよ！
+            </span>
+          </div>
+
+          <div id="quiz-choices-grid" class="grid gap-3.5 sm:gap-4 flex-1">
+            <!-- JSで候補カードを生成 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 選択モード レベルクリアオーバーレイ -->
+      <div id="quiz-clear-overlay" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-40">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center border-4 border-indigo-200 shadow-2xl animate-pop">
+          <div class="w-20 h-20 mx-auto rounded-full bg-emerald-100 border-4 border-emerald-400 text-emerald-500 flex items-center justify-center text-4xl mb-3 shadow-sm">
+            <i id="quiz-clear-icon" class="fa-solid fa-trophy"></i>
+          </div>
+          <h3 id="quiz-clear-title" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-2">
+            レベル クリア！
+          </h3>
+          <p id="quiz-clear-desc" class="text-sm sm:text-base font-bold text-slate-600 mb-3"></p>
+          <div id="quiz-unlock-banner" class="hidden mb-5 px-4 py-2 rounded-2xl bg-amber-100 text-amber-900 border border-amber-300 text-sm font-extrabold">
+            <!-- JSで次レベル解放メッセージを表示 -->
+          </div>
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="goHome()" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold btn-3d">
+              ホームへ
+            </button>
+            <button id="quiz-retry-btn" onclick="retryQuizLevel()" class="px-5 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold btn-3d">
+              もういちど
+            </button>
+            <button id="quiz-next-level-btn" onclick="goToNextQuizLevel()" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base btn-3d">
+              つぎのレベルへ <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. ミックスモード画面（神経衰弱風ペア探し） ==================== -->
+    <section id="view-mix" class="hidden flex-1 flex flex-col gap-3 sm:gap-4 animate-pop">
+      <!-- ステータスバー -->
+      <div class="bg-white/95 rounded-2xl px-4 py-3 sm:px-6 sm:py-3.5 border-2 border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <span class="px-3.5 py-1 rounded-xl bg-amber-100 text-amber-800 font-extrabold text-xs sm:text-base">
+            ミックス・ペア探し
+          </span>
+          <span id="mix-level-badge" class="px-3.5 py-1 rounded-xl bg-slate-800 text-white font-extrabold text-xs sm:text-base">
+            レベル 1
+          </span>
+          <span id="mix-remain-badge" class="text-sm sm:text-base font-extrabold text-indigo-600">
+            のこり 3 ペア
+          </span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="mix-moves-badge" class="text-sm sm:text-base font-extrabold text-slate-500">
+            えらんだ回数：0
+          </span>
+          <button onclick="initMixStage(MixState.level)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs sm:text-sm font-extrabold text-slate-700 btn-3d">
+            <i class="fa-solid fa-rotate-right mr-1"></i>やりなおす
+          </button>
+        </div>
+      </div>
+
+      <!-- ガイダンス＆フィードバック -->
+      <div id="mix-feedback" class="bg-white/95 rounded-2xl px-4 py-3 border-2 border-amber-200 text-center text-base sm:text-lg lg:text-xl font-extrabold text-slate-700 shadow-xs">
+        拡大・縮小の関係になっている <strong>2つの図形</strong> を選んでペアにしよう！
+      </div>
+
+      <!-- カードボード -->
+      <div class="bg-white/95 rounded-3xl p-4 sm:p-6 border-2 border-slate-200 shadow-sm flex-1 flex flex-col justify-center relative">
+        <div id="mix-grid" class="grid gap-3.5 sm:gap-4 flex-1">
+          <!-- JSでペアカードを生成 -->
+        </div>
+
+        <!-- レベルクリアオーバーレイ -->
+        <div id="mix-clear-overlay" class="hidden absolute inset-0 bg-white/95 backdrop-blur-xs rounded-3xl flex flex-col items-center justify-center p-6 text-center z-20 animate-pop">
+          <div class="w-20 h-20 rounded-full bg-amber-100 border-4 border-amber-400 text-amber-500 flex items-center justify-center text-4xl mb-3 shadow-sm">
+            <i id="mix-clear-icon" class="fa-solid fa-trophy"></i>
+          </div>
+          <h3 id="mix-clear-title" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-2">
+            全ペア 発見！クリア！
+          </h3>
+          <p id="mix-clear-desc" class="text-sm sm:text-base font-bold text-slate-600 mb-3"></p>
+          <div id="mix-unlock-banner" class="hidden mb-5 px-4 py-2 rounded-2xl bg-amber-100 text-amber-900 border border-amber-300 text-sm font-extrabold">
+            <!-- JSで次レベル解放メッセージを表示 -->
+          </div>
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="goHome()" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold btn-3d">
+              ホームへ
+            </button>
+            <button onclick="initMixStage(MixState.level)" class="px-5 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold btn-3d">
+              もういちど
+            </button>
+            <button id="mix-next-level-btn" onclick="nextMixLevel()" class="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-base sm:text-lg btn-3d">
+              つぎのレベルへ <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 図形図鑑モーダル ==================== -->
+    <div id="zukan-modal" onclick="if(event.target === this) closeZukanModal()" class="hidden fixed inset-0 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 z-50">
+      <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[88vh] flex flex-col border-4 border-amber-300 shadow-2xl animate-pop overflow-hidden">
+        <!-- モーダルヘッダー -->
+        <div class="px-4 sm:px-6 py-3.5 bg-amber-50 border-b-2 border-amber-200 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center text-base shadow-xs">
+              <i class="fa-solid fa-book-open"></i>
+            </div>
+            <div>
+              <h3 class="text-base sm:text-xl font-extrabold text-slate-800 leading-tight">
+                図形図鑑（小学校6年生までの平面図形）
+              </h3>
+              <p class="text-[11px] sm:text-xs font-bold text-amber-800">
+                それぞれの図形の名前と特徴をたしかめよう！
+              </p>
+            </div>
+          </div>
+          <button onclick="closeZukanModal()" class="w-9 h-9 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-slate-700 flex items-center justify-center btn-3d" title="とじる">
+            <i class="fa-solid fa-xmark text-base"></i>
+          </button>
+        </div>
+
+        <!-- カテゴリー絞り込みタブ -->
+        <div class="px-4 sm:px-6 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-1.5 shrink-0">
+          <button type="button" onclick="filterZukanCategory('all')" data-zukan-tab="all" class="zukan-tab-btn px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-extrabold transition">
+            すべて（13種）
+          </button>
+          <button type="button" onclick="filterZukanCategory('triangle')" data-zukan-tab="triangle" class="zukan-tab-btn px-3 py-1 rounded-full bg-white text-slate-700 border border-slate-200 text-xs font-extrabold transition">
+            三角形のなかま（4種）
+          </button>
+          <button type="button" onclick="filterZukanCategory('quad')" data-zukan-tab="quad" class="zukan-tab-btn px-3 py-1 rounded-full bg-white text-slate-700 border border-slate-200 text-xs font-extrabold transition">
+            四角形のなかま（6種）
+          </button>
+          <button type="button" onclick="filterZukanCategory('other')" data-zukan-tab="other" class="zukan-tab-btn px-3 py-1 rounded-full bg-white text-slate-700 border border-slate-200 text-xs font-extrabold transition">
+            円・正多角形（3種）
+          </button>
+        </div>
+
+        <!-- 図形カード一覧エリア -->
+        <div id="zukan-cards-grid" class="p-4 sm:p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 flex-1">
+          <!-- JSで図形カードを生成 -->
+        </div>
+
+        <!-- モーダルフッター -->
+        <div class="px-4 sm:px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+          <span class="text-[11px] sm:text-xs font-extrabold text-indigo-700">
+            <i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i>拡大図・縮図は「対応する辺の比」と「角の大きさ」がすべて同じだよ！
+          </span>
+          <button onclick="closeZukanModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-xs sm:text-sm btn-3d shrink-0">
+            とじる
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ==================== JavaScript ==================== -->
+  <script>
+    /* ==========================================================================
+       1. 効果音エンジン（Web Audio API）
+       ========================================================================== */
+    const SoundFX = {
+      ctx: null,
+      enabled: true,
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (e) {
+          // 音声初期化失敗時は無音で継続
+        }
+      },
+
+      tone(freq, type, dur, delay = 0, vol = 0.12) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const t = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        } catch (e) {}
+      },
+
+      click() { this.tone(540, 'sine', 0.06, 0, 0.09); },
+      correct() {
+        this.tone(659.25, 'sine', 0.16, 0, 0.14);
+        this.tone(880.00, 'sine', 0.24, 0.10, 0.14);
+      },
+      wrong() {
+        this.tone(220, 'triangle', 0.18, 0, 0.11);
+        this.tone(185, 'triangle', 0.22, 0.11, 0.11);
+      },
+      clear() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          this.tone(f, 'sine', 0.22, i * 0.09, 0.14);
+        });
+      }
+    };
+
+    function toggleSound() {
+      SoundFX.enabled = !SoundFX.enabled;
+      const icon = document.getElementById('sound-icon');
+      const btn = document.getElementById('sound-btn');
+      if (SoundFX.enabled) {
+        icon.className = 'fa-solid fa-volume-high';
+        btn.classList.remove('opacity-50');
+        SoundFX.click();
+      } else {
+        icon.className = 'fa-solid fa-volume-xmark';
+        btn.classList.add('opacity-50');
+      }
+      ProgressStore.save();
+    }
+
+    /* ==========================================================================
+       2. グローバル設定（方眼ON/OFF・レベル解放管理・画面遷移）
+       ========================================================================== */
+    // このアプリ専用のブラウザ内保存（同一オリジンの他アプリと区別）
+    const ProgressStore = {
+      key: 'kakudai-shukushou.progress.v1:' + location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/'),
+      defaults() {
+        return { triangle: { unlocked: 1, cleared: [] }, quad: { unlocked: 1, cleared: [] }, mix: { unlocked: 1, cleared: [] }, stats: { totalCorrect: 0, totalClears: 0 } };
+      },
+      data: null,
+      warn(failed) {
+        document.getElementById('storage-warning')?.classList.toggle('hidden', !failed);
+      },
+      load() {
+        this.data = this.defaults();
+        try {
+          const raw = localStorage.getItem(this.key);
+          if (!raw) { this.save(); return; }
+          const saved = JSON.parse(raw);
+          if (!saved || typeof saved !== 'object') throw new Error('Invalid save');
+          for (const mode of ['triangle', 'quad', 'mix']) {
+            const item = saved.data?.[mode];
+            if (!item) continue;
+            const cleared = [...new Set((Array.isArray(item.cleared) ? item.cleared : []).filter(v => [1,2,3].includes(v)))].sort();
+            const unlocked = Math.max(1, Math.min(3, Math.max(Number.isInteger(item.unlocked) ? item.unlocked : 1, ...cleared.map(v => v + 1))));
+            this.data[mode] = { unlocked, cleared };
+          }
+          for (const key of ['totalCorrect', 'totalClears']) {
+            const value = saved.data?.stats?.[key];
+            this.data.stats[key] = Number.isSafeInteger(value) && value >= 0 ? value : 0;
+          }
+          AppState.showGrid = saved.showGrid === true;
+          SoundFX.enabled = saved.soundEnabled !== false;
+          if (['triangle','quad','mix'].includes(saved.selectedMode)) AppState.selectedMode = saved.selectedMode;
+          if ([1,2,3].includes(saved.selectedLevel)) AppState.selectedLevel = Math.min(saved.selectedLevel, this.data[AppState.selectedMode].unlocked);
+          this.warn(false);
+        } catch (e) { console.warn('Progress load failed:', e); this.warn(true); }
+      },
+      save() {
+        try {
+          localStorage.setItem(this.key, JSON.stringify({ data: this.data, showGrid: AppState.showGrid, soundEnabled: SoundFX.enabled, selectedMode: AppState.selectedMode, selectedLevel: AppState.selectedLevel }));
+          this.warn(false);
+        } catch (e) { console.warn('Progress save failed:', e); this.warn(true); }
+      },
+      recordCorrectAnswer() {
+        this.data.stats.totalCorrect++;
+        this.save();
+      },
+      markCleared(mode, level) {
+        const entry = this.data[mode];
+        if (!entry) return false;
+        if (!entry.cleared.includes(level)) { entry.cleared.push(level); entry.cleared.sort((a,b)=>a-b); }
+        this.data.stats.totalClears++;
+        const newlyUnlocked = level < 3 && entry.unlocked < level + 1;
+        if (newlyUnlocked) entry.unlocked = level + 1;
+        this.save();
+        return newlyUnlocked;
+      },
+      reset() {
+        this.data = this.defaults();
+        AppState.selectedLevel = 1;
+        this.save();
+      }
+    };
+
+    const AppState = {
+      showGrid: false,
+      selectedMode: 'triangle',
+      selectedLevel: 1
+    };
+
+    const LEVEL_META = {
+      triangle: [
+        { lv: 1, title: 'きほん（2〜4択）', sub: '回転なし・全5問' },
+        { lv: 2, title: '回転あり（4〜6択）', sub: '向きが変わるよ・全5問' },
+        { lv: 3, title: 'たつじん（6〜9択）', sub: 'そっくり多数・全5問' }
+      ],
+      quad: [
+        { lv: 1, title: 'きほん（2〜4択）', sub: '回転なし・全5問' },
+        { lv: 2, title: '回転あり（4〜6択）', sub: '向きが変わるよ・全5問' },
+        { lv: 3, title: 'たつじん（6〜9択）', sub: 'そっくり多数・全5問' }
+      ],
+      mix: [
+        { lv: 1, title: '3ペア（6まい）', sub: '回転なし・きほん' },
+        { lv: 2, title: '4ペア（8まい）', sub: '回転あり・ちゅうきゅう' },
+        { lv: 3, title: '6ペア（12まい）', sub: '回転あり・たつじん' }
+      ]
+    };
+
+    // 各モード × レベル（1〜3）のテーマカラー（レベルが上がるほど色が濃く深くなる配色）
+    const MODE_LEVEL_THEME = {
+      triangle: {
+        colActive: 'bg-rose-50/70 border-rose-400 ring-2 ring-rose-200',
+        colInactive: 'bg-white/95 border-rose-200',
+        startBtn: 'bg-rose-500 hover:bg-rose-600',
+        hintText: 'text-rose-700',
+        modeLabel: '三角形モード',
+        levels: {
+          1: {
+            card: 'bg-gradient-to-r from-pink-50 to-rose-100 border-pink-300 shadow-[0_3px_0_#f472b6]',
+            badge: 'bg-pink-500 text-white',
+            title: 'text-pink-950',
+            sub: 'text-pink-700',
+            arrow: 'bg-pink-500 text-white'
+          },
+          2: {
+            card: 'bg-gradient-to-r from-rose-100 to-rose-200 border-rose-400 shadow-[0_3px_0_#fb7185]',
+            badge: 'bg-rose-600 text-white',
+            title: 'text-rose-950',
+            sub: 'text-rose-800',
+            arrow: 'bg-rose-600 text-white'
+          },
+          3: {
+            card: 'bg-gradient-to-r from-rose-200 to-pink-300 border-rose-500 shadow-[0_3px_0_#e11d48]',
+            badge: 'bg-rose-700 text-white',
+            title: 'text-rose-950',
+            sub: 'text-rose-900',
+            arrow: 'bg-rose-700 text-white'
+          }
+        }
+      },
+      quad: {
+        colActive: 'bg-sky-50/70 border-sky-400 ring-2 ring-sky-200',
+        colInactive: 'bg-white/95 border-sky-200',
+        startBtn: 'bg-sky-500 hover:bg-sky-600',
+        hintText: 'text-sky-700',
+        modeLabel: '四角形モード',
+        levels: {
+          1: {
+            card: 'bg-gradient-to-r from-cyan-50 to-sky-100 border-sky-300 shadow-[0_3px_0_#38bdf8]',
+            badge: 'bg-sky-500 text-white',
+            title: 'text-sky-950',
+            sub: 'text-sky-700',
+            arrow: 'bg-sky-500 text-white'
+          },
+          2: {
+            card: 'bg-gradient-to-r from-sky-100 to-blue-200 border-blue-400 shadow-[0_3px_0_#60a5fa]',
+            badge: 'bg-blue-600 text-white',
+            title: 'text-blue-950',
+            sub: 'text-blue-800',
+            arrow: 'bg-blue-600 text-white'
+          },
+          3: {
+            card: 'bg-gradient-to-r from-blue-200 to-indigo-200 border-indigo-500 shadow-[0_3px_0_#4f46e5]',
+            badge: 'bg-indigo-700 text-white',
+            title: 'text-indigo-950',
+            sub: 'text-indigo-900',
+            arrow: 'bg-indigo-700 text-white'
+          }
+        }
+      },
+      mix: {
+        colActive: 'bg-amber-50/70 border-amber-400 ring-2 ring-amber-200',
+        colInactive: 'bg-white/95 border-amber-200',
+        startBtn: 'bg-amber-500 hover:bg-amber-600',
+        hintText: 'text-amber-800',
+        modeLabel: 'ミックス（ペア探し）',
+        levels: {
+          1: {
+            card: 'bg-gradient-to-r from-yellow-50 to-amber-100 border-amber-300 shadow-[0_3px_0_#fbbf24]',
+            badge: 'bg-amber-500 text-white',
+            title: 'text-amber-950',
+            sub: 'text-amber-800',
+            arrow: 'bg-amber-500 text-white'
+          },
+          2: {
+            card: 'bg-gradient-to-r from-amber-100 to-orange-200 border-orange-400 shadow-[0_3px_0_#fb923c]',
+            badge: 'bg-orange-500 text-white',
+            title: 'text-orange-950',
+            sub: 'text-orange-800',
+            arrow: 'bg-orange-500 text-white'
+          },
+          3: {
+            card: 'bg-gradient-to-r from-orange-200 to-amber-300 border-orange-500 shadow-[0_3px_0_#ea580c]',
+            badge: 'bg-orange-600 text-white',
+            title: 'text-orange-950',
+            sub: 'text-orange-900',
+            arrow: 'bg-orange-600 text-white'
+          }
+        }
+      }
+    };
+
+    function renderHomeUI() {
+      const modes = ['triangle', 'quad', 'mix'];
+      const lockNotice = document.getElementById('level-lock-notice');
+      if (lockNotice) lockNotice.classList.add('hidden');
+
+      modes.forEach(mode => {
+        const theme = MODE_LEVEL_THEME[mode];
+        const progress = ProgressStore.data[mode];
+        const colEl = document.getElementById(`mode-col-${mode}`);
+        const progEl = document.getElementById(`mode-progress-${mode}`);
+        const listEl = document.getElementById(`mode-levels-${mode}`);
+
+        // カラム枠の選択ハイライト
+        const isModeSelected = AppState.selectedMode === mode;
+        colEl.className = `rounded-3xl p-3.5 sm:p-5 lg:p-6 border-3 shadow-sm flex flex-col gap-3 sm:gap-4 transition min-w-0 ${
+          isModeSelected ? theme.colActive : theme.colInactive
+        }`;
+
+        // 星（クリア進捗）表示
+        const stars = [1, 2, 3].map(lv => (progress.cleared.includes(lv) ? '★' : '☆')).join('');
+        progEl.textContent = `${stars} ${progress.cleared.length}/3`;
+
+        // レベル1〜3の縦並びカード生成（タップですぐ開始・枠いっぱいに大きく表示）
+        listEl.innerHTML = LEVEL_META[mode].map(meta => {
+          const lv = meta.lv;
+          const isUnlocked = lv <= progress.unlocked;
+          const isCleared = progress.cleared.includes(lv);
+          const lvStyle = theme.levels[lv];
+
+          if (!isUnlocked) {
+            return `
+              <button type="button" onclick="handleLockedLevelClick('${mode}', ${lv})"
+                class="level-row-card is-locked w-full flex-1 rounded-2xl p-3 sm:p-4 lg:p-5 bg-slate-100 border-2 border-slate-200 text-left flex items-center justify-between gap-2.5 opacity-75 cursor-not-allowed">
+                <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                  <div class="w-11 h-11 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-xl sm:rounded-2xl bg-slate-300 text-slate-600 font-extrabold flex flex-col items-center justify-center shrink-0">
+                    <span class="text-[10px] leading-none">Lv.</span>
+                    <span class="text-base sm:text-xl leading-tight">${lv}</span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm sm:text-base lg:text-lg font-extrabold text-slate-500 truncate">
+                      <i class="fa-solid fa-lock mr-1.5"></i>未解放
+                    </div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-400 truncate mt-0.5">
+                      レベル${lv - 1}クリアで解放
+                    </div>
+                  </div>
+                </div>
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center text-xs sm:text-sm shrink-0">
+                  <i class="fa-solid fa-lock"></i>
+                </div>
+              </button>
+            `;
+          }
+
+          return `
+            <button type="button" onclick="launchModeAndLevel('${mode}', ${lv})"
+              class="level-row-card w-full flex-1 rounded-2xl p-3 sm:p-4 lg:p-5 border-2 text-left flex items-center justify-between gap-2.5 cursor-pointer relative ${lvStyle.card} hover:brightness-102">
+              <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-xl sm:rounded-2xl ${lvStyle.badge} font-extrabold flex flex-col items-center justify-center shrink-0 shadow-xs">
+                  <span class="text-[10px] leading-none opacity-90">Lv.</span>
+                  <span class="text-base sm:text-xl leading-tight">${lv}</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm sm:text-base lg:text-lg font-extrabold ${lvStyle.title} truncate flex items-center gap-1.5">
+                    <span>${meta.title}</span>
+                    ${isCleared ? '<span class="text-amber-500 text-sm sm:text-base shrink-0" title="クリア済み">★</span>' : ''}
+                  </div>
+                  <div class="text-xs sm:text-sm font-bold ${lvStyle.sub} truncate mt-0.5">
+                    ${meta.sub}
+                  </div>
+                </div>
+              </div>
+              <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-full ${lvStyle.arrow} flex items-center justify-center text-xs sm:text-sm shrink-0 shadow-xs">
+                <i class="fa-solid fa-play"></i>
+              </span>
+            </button>
+          `;
+        }).join('');
+      });
+
+      // 学習履歴サマリー更新
+      const historyEl = document.getElementById('history-summary-badge');
+      if (historyEl) {
+        const stats = ProgressStore.data.stats || { totalCorrect: 0, totalClears: 0 };
+        historyEl.innerHTML = `<i class="fa-solid fa-clock-rotate-left mr-1"></i>きろく：せいかい ${stats.totalCorrect}問・クリア ${stats.totalClears}回`;
+      }
+    }
+
+    function handleLockedLevelClick(mode, lv) {
+      SoundFX.wrong();
+      const notice = document.getElementById('level-lock-notice');
+      const label = MODE_LEVEL_THEME[mode].modeLabel;
+      notice.innerHTML = `<i class="fa-solid fa-lock mr-1.5"></i>「${label}」の <strong>レベル${lv - 1}</strong> をクリアすると レベル${lv} が解放されるよ！`;
+      notice.classList.remove('hidden', 'animate-shake');
+      void notice.offsetWidth;
+      notice.classList.add('animate-shake');
+    }
+
+    function launchModeAndLevel(mode, level) {
+      AppState.selectedMode = mode;
+      AppState.selectedLevel = level;
+      ProgressStore.save();
+      startSelectedMode();
+    }
+
+    function startSelectedMode() {
+      SoundFX.click();
+      document.getElementById('view-home').classList.add('hidden');
+      document.getElementById('header-home-btn').classList.remove('hidden');
+      document.getElementById('play-zukan-btn').classList.remove('hidden');
+
+      if (AppState.selectedMode === 'mix') {
+        document.getElementById('view-quiz').classList.add('hidden');
+        document.getElementById('view-mix').classList.remove('hidden');
+        initMixStage(AppState.selectedLevel);
+      } else {
+        document.getElementById('view-mix').classList.add('hidden');
+        document.getElementById('view-quiz').classList.remove('hidden');
+        startQuizMode(AppState.selectedMode, AppState.selectedLevel);
+      }
+    }
+
+    function goHome() {
+      SoundFX.click();
+      document.getElementById('view-quiz').classList.add('hidden');
+      document.getElementById('view-mix').classList.add('hidden');
+      document.getElementById('quiz-clear-overlay').classList.add('hidden');
+      document.getElementById('mix-clear-overlay').classList.add('hidden');
+      document.getElementById('header-home-btn').classList.add('hidden');
+      document.getElementById('play-zukan-btn').classList.add('hidden');
+      document.getElementById('view-home').classList.remove('hidden');
+      hideResetConfirm();
+      renderHomeUI();
+    }
+
+    function applyGridVisualState() {
+      const btn = document.getElementById('grid-toggle-btn');
+      const label = document.getElementById('grid-toggle-label');
+      if (!btn || !label) return;
+
+      if (AppState.showGrid) {
+        btn.className = 'px-3.5 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 border-2 border-indigo-700 text-white font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-xs btn-3d';
+        label.textContent = '方眼：ON';
+      } else {
+        btn.className = 'px-3.5 py-2 rounded-2xl bg-white/95 hover:bg-slate-100 border-2 border-slate-300 text-slate-700 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-xs btn-3d';
+        label.textContent = '方眼：OFF';
+      }
+
+      document.querySelectorAll('.svg-grid-target, .quiz-svg-wrap').forEach(el => {
+        if (AppState.showGrid) el.classList.add('svg-grid-bg');
+        else el.classList.remove('svg-grid-bg');
+      });
+    }
+
+    function toggleGrid() {
+      SoundFX.click();
+      AppState.showGrid = !AppState.showGrid;
+      applyGridVisualState();
+      ProgressStore.save();
+    }
+
+    function showResetConfirm() {
+      SoundFX.click();
+      document.getElementById('reset-trigger-btn').classList.add('hidden');
+      document.getElementById('reset-confirm-box').classList.remove('hidden');
+    }
+
+    function hideResetConfirm() {
+      document.getElementById('reset-confirm-box').classList.add('hidden');
+      document.getElementById('reset-trigger-btn').classList.remove('hidden');
+    }
+
+    function resetAllProgress() {
+      SoundFX.click();
+      ProgressStore.reset();
+      AppState.selectedLevel = 1;
+      hideResetConfirm();
+      renderHomeUI();
+    }
+
+    /* ==========================================================================
+       3. 小学6年生までに習う全13種の平面図形マスター＆SVG描画エンジン
+       ========================================================================== */
+    function makeRegularPolygonPoints(sides, radius, startAngleDeg = -90) {
+      const pts = [];
+      for (let i = 0; i < sides; i++) {
+        const rad = ((startAngleDeg + (360 / sides) * i) * Math.PI) / 180;
+        pts.push([
+          Number((Math.cos(rad) * radius).toFixed(2)),
+          Number((Math.sin(rad) * radius).toFixed(2))
+        ]);
+      }
+      return pts;
+    }
+
+    const SHAPE_CATALOG = [
+      // --- 三角形（4種） ---
+      {
+        id: 'triangle',
+        name: '三角形',
+        grade: '小2',
+        category: 'triangle',
+        kind: 'polygon',
+        points: [[-48, -46], [-64, 48], [68, 38]],
+        fill: '#FFE4E6',
+        stroke: '#E11D48',
+        feature: '3本の直線で囲まれた図形。3つの角の大きさの和はいつも180°になります。'
+      },
+      {
+        id: 'isosceles',
+        name: '二等辺三角形',
+        grade: '小3',
+        category: 'triangle',
+        kind: 'polygon',
+        points: [[0, -64], [-40, 54], [40, 54]],
+        fill: '#FCE7F3',
+        stroke: '#DB2777',
+        feature: '2つの辺の長さが等しい三角形。等しい2つの辺の向かい合う角の大きさも等しくなります。'
+      },
+      {
+        id: 'equilateral',
+        name: '正三角形',
+        grade: '小3',
+        category: 'triangle',
+        kind: 'polygon',
+        points: makeRegularPolygonPoints(3, 58, -90),
+        fill: '#FFEDD5',
+        stroke: '#EA580C',
+        feature: '3つの辺の長さがすべて等しく、3つの角の大きさもすべて60°で等しい三角形です。'
+      },
+      {
+        id: 'right_triangle',
+        name: '直角三角形',
+        grade: '小2',
+        category: 'triangle',
+        kind: 'polygon',
+        points: [[-48, -54], [-48, 44], [62, 44]],
+        fill: '#F3E8FF',
+        stroke: '#9333EA',
+        feature: '1つの角が直角（90°）になっている三角形。回転しても直角の場所は変わりません。'
+      },
+
+      // --- 四角形（6種） ---
+      {
+        id: 'quadrilateral',
+        name: '四角形',
+        grade: '小2',
+        category: 'quad',
+        kind: 'polygon',
+        points: [[-46, -50], [-62, 42], [58, 50], [42, -32]],
+        fill: '#E0F2FE',
+        stroke: '#0284C7',
+        feature: '4本の直線で囲まれた図形。4つの角の大きさの和はいつも360°になります。'
+      },
+      {
+        id: 'trapezoid',
+        name: '台形',
+        grade: '小4',
+        category: 'quad',
+        kind: 'polygon',
+        points: [[-30, -40], [-64, 40], [64, 40], [30, -40]],
+        fill: '#DBEAFE',
+        stroke: '#2563EB',
+        feature: '向かい合った1組の辺が平行になっている四角形です。'
+      },
+      {
+        id: 'parallelogram',
+        name: '平行四辺形',
+        grade: '小4',
+        category: 'quad',
+        kind: 'polygon',
+        points: [[-32, -38], [-64, 38], [32, 38], [64, -38]],
+        fill: '#E0E7FF',
+        stroke: '#4F46E5',
+        feature: '向かい合った2組の辺がどちらも平行な四角形。向かい合う辺の長さや角の大きさが等しくなります。'
+      },
+      {
+        id: 'rhombus',
+        name: 'ひし形',
+        grade: '小4',
+        category: 'quad',
+        kind: 'polygon',
+        points: [[0, -60], [-40, 0], [0, 60], [40, 0]],
+        fill: '#CCFBF1',
+        stroke: '#0D9488',
+        feature: '4つの辺の長さがすべて等しい四角形。向かい合う角の大きさも等しくなります。'
+      },
+      {
+        id: 'rectangle',
+        name: '長方形',
+        grade: '小2',
+        category: 'quad',
+        kind: 'polygon',
+        points: [[-62, -34], [-62, 34], [62, 34], [62, -34]],
+        fill: '#D1FAE5',
+        stroke: '#059669',
+        feature: '4つの角がすべて直角（90°）で、向かい合う辺の長さが等しい四角形です。'
+      },
+      {
+        id: 'square',
+        name: '正方形',
+        grade: '小2',
+        category: 'quad',
+        kind: 'polygon',
+        points: [[-46, -46], [-46, 46], [46, 46], [46, -46]],
+        fill: '#CFFAFE',
+        stroke: '#0891B2',
+        feature: '4つの角がすべて直角（90°）で、4つの辺の長さもすべて等しい四角形です。'
+      },
+
+      // --- 円・正多角形（3種） ---
+      {
+        id: 'circle',
+        name: '円',
+        grade: '小3',
+        category: 'other',
+        kind: 'circle',
+        radius: 48,
+        fill: '#FEF3C7',
+        stroke: '#D97706',
+        feature: '1つの点（中心）から等しい距離にある点の集まり。どんな円どうしも拡大図・縮図の関係になります。'
+      },
+      {
+        id: 'pentagon',
+        name: '正五角形',
+        grade: '小5',
+        category: 'other',
+        kind: 'polygon',
+        points: makeRegularPolygonPoints(5, 54, -90),
+        fill: '#FEF9C3',
+        stroke: '#CA8A04',
+        feature: '5つの辺の長さがすべて等しく、5つの角の大きさ（108°）もすべて等しい五角形です。'
+      },
+      {
+        id: 'hexagon',
+        name: '正六角形',
+        grade: '小5',
+        category: 'other',
+        kind: 'polygon',
+        points: makeRegularPolygonPoints(6, 54, -90),
+        fill: '#FFEDD5',
+        stroke: '#C2410C',
+        feature: '6つの辺の長さがすべて等しく、6つの角の大きさ（120°）もすべて等しい六角形です。'
+      }
+    ];
+
+    /* ==========================================================================
+       3-B. 図形図鑑モーダル制御
+       ========================================================================== */
+    let currentZukanCategory = 'all';
+
+    function openZukanModal() {
+      SoundFX.click();
+      document.getElementById('zukan-modal').classList.remove('hidden');
+      renderZukanCards(currentZukanCategory);
+    }
+
+    function closeZukanModal() {
+      SoundFX.click();
+      document.getElementById('zukan-modal').classList.add('hidden');
+    }
+
+    function filterZukanCategory(category) {
+      SoundFX.click();
+      currentZukanCategory = category;
+      document.querySelectorAll('.zukan-tab-btn').forEach(btn => {
+        if (btn.dataset.zukanTab === category) {
+          btn.className = 'zukan-tab-btn px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-extrabold transition';
+        } else {
+          btn.className = 'zukan-tab-btn px-3 py-1 rounded-full bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 text-xs font-extrabold transition';
+        }
+      });
+      renderZukanCards(category);
+    }
+
+    function renderZukanCards(category) {
+      const grid = document.getElementById('zukan-cards-grid');
+      if (!grid) return;
+
+      const filtered = category === 'all'
+        ? SHAPE_CATALOG
+        : SHAPE_CATALOG.filter(s => s.category === category);
+
+      grid.innerHTML = filtered.map(shape => `
+        <div class="rounded-2xl bg-slate-50 border-2 border-slate-200 p-3.5 flex flex-col gap-2.5 shadow-2xs">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-base sm:text-lg font-extrabold text-slate-800">${shape.name}</h4>
+            <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-extrabold shrink-0">
+              ${shape.grade}で学習
+            </span>
+          </div>
+          <div class="svg-grid-target ${AppState.showGrid ? 'svg-grid-bg' : ''} w-full h-32 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+            <svg id="zukan-svg-${shape.id}" viewBox="-110 -110 220 220" class="w-28 h-28"></svg>
+          </div>
+          <p class="text-xs font-bold text-slate-700 leading-relaxed bg-white rounded-xl p-2.5 border border-slate-200/80 flex-1">
+            ${shape.feature}
+          </p>
+        </div>
+      `).join('');
+
+      filtered.forEach(shape => {
+        drawShapeIntoSvg(document.getElementById(`zukan-svg-${shape.id}`), {
+          shape,
+          scaleX: 1,
+          scaleY: 1,
+          rotation: 0,
+          autoFitSingle: true
+        });
+      });
+    }
+
+    /* ==========================================================================
+       3-C. SVG図形描画エンジン（拡大・縮小・回転・歪み・自動サイズ調整対応）
+       ========================================================================== */
+    /**
+     * 指定されたスケール・回転を適用した後の図形の外接バウンディングボックス（中心からの最大半径を含む）を算出する
+     */
+    function computeShapeBounds({ shape, scaleX = 1, scaleY = 1, rotation = 0 }) {
+      const strokePad = 6.5; // 線幅(3.5) + 頂点ドット(3.2) 分の安全余白
+      const rad = (rotation * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+
+      if (shape.kind === 'circle') {
+        const rx = Math.abs(shape.radius * scaleX);
+        const ry = Math.abs(shape.radius * scaleY);
+        // 回転した楕円の正確な外接矩形の半幅・半高
+        const halfW = Math.hypot(rx * cos, ry * sin) + strokePad;
+        const halfH = Math.hypot(rx * sin, ry * cos) + strokePad;
+        return {
+          minX: -halfW,
+          maxX: halfW,
+          minY: -halfH,
+          maxY: halfH,
+          maxExtent: Math.max(halfW, halfH)
+        };
+      }
+
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+
+      shape.points.forEach(([px, py]) => {
+        const sx = px * scaleX;
+        const sy = py * scaleY;
+        const rx = sx * cos - sy * sin;
+        const ry = sx * sin + sy * cos;
+        if (rx < minX) minX = rx;
+        if (rx > maxX) maxX = rx;
+        if (ry < minY) minY = ry;
+        if (ry > maxY) maxY = ry;
+      });
+
+      minX -= strokePad;
+      maxX += strokePad;
+      minY -= strokePad;
+      maxY += strokePad;
+
+      const maxExtent = Math.max(
+        Math.abs(minX),
+        Math.abs(maxX),
+        Math.abs(minY),
+        Math.abs(maxY)
+      );
+
+      return { minX, maxX, minY, maxY, maxExtent };
+    }
+
+    /**
+     * 複数の図形グループ（お題＋全選択肢など）の相対的な大きさの比率を保ったまま、
+     * 全図形が viewBox(-120..120) 内に見切れず最適サイズで収まる共通スケール係数を自動計算する
+     */
+    function computeGroupAutoFitScale(items, targetRadius = 104) {
+      if (!Array.isArray(items) || items.length === 0) return 1;
+      let groupMaxExtent = 0;
+
+      items.forEach(item => {
+        const bounds = computeShapeBounds(item);
+        if (bounds.maxExtent > groupMaxExtent) {
+          groupMaxExtent = bounds.maxExtent;
+        }
+      });
+
+      if (groupMaxExtent <= 0) return 1;
+      // 枠からはみ出す場合は縮小し、小さすぎる場合も比較しやすい大きさへ自動調整
+      return targetRadius / groupMaxExtent;
+    }
+
+    function drawShapeIntoSvg(svgEl, { shape, scaleX = 1, scaleY = 1, rotation = 0, fitScale = 1, autoFitSingle = false }) {
+      if (!svgEl || !shape) return;
+
+      let effectiveFit = fitScale;
+      if (autoFitSingle) {
+        effectiveFit = computeGroupAutoFitScale([{ shape, scaleX, scaleY, rotation }], 96);
+      } else {
+        // 単体でも万が一 viewBox(-120..120) の安全域(108)を超える場合は自動的に見切れを防止
+        const checkBounds = computeShapeBounds({
+          shape,
+          scaleX: scaleX * effectiveFit,
+          scaleY: scaleY * effectiveFit,
+          rotation
+        });
+        if (checkBounds.maxExtent > 108) {
+          effectiveFit *= 108 / checkBounds.maxExtent;
+        }
+      }
+
+      const finalScaleX = scaleX * effectiveFit;
+      const finalScaleY = scaleY * effectiveFit;
+
+      if (shape.kind === 'circle') {
+        const rx = Number((shape.radius * finalScaleX).toFixed(2));
+        const ry = Number((shape.radius * finalScaleY).toFixed(2));
+        svgEl.innerHTML = `
+          <g transform="rotate(${rotation})">
+            <ellipse cx="0" cy="0" rx="${rx}" ry="${ry}"
+              fill="${shape.fill}" stroke="${shape.stroke}" stroke-width="3.5" />
+            <circle cx="0" cy="0" r="2.8" fill="${shape.stroke}" opacity="0.7" />
+          </g>
+        `;
+        return;
+      }
+
+      const scaledPts = shape.points.map(([x, y]) => [
+        Number((x * finalScaleX).toFixed(2)),
+        Number((y * finalScaleY).toFixed(2))
+      ]);
+      const ptsAttr = scaledPts.map(p => `${p[0]},${p[1]}`).join(' ');
+      const dotsHtml = scaledPts
+        .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="${shape.stroke}" />`)
+        .join('');
+
+      svgEl.innerHTML = `
+        <g transform="rotate(${rotation})">
+          <polygon points="${ptsAttr}" fill="${shape.fill}" stroke="${shape.stroke}"
+            stroke-width="3.5" stroke-linejoin="round" />
+          ${dotsHtml}
+        </g>
+      `;
+    }
+
+    /* ==========================================================================
+       4. 選択モード（三角形モード・四角形モード）
+       ========================================================================== */
+    const QUIZ_TOTAL_QUESTIONS = 5;
+
+    const QuizState = {
+      mode: 'triangle',
+      level: 1,
+      qIndex: 0,
+      score: 0,
+      streak: 0,
+      answered: false,
+      currentQ: null
+    };
+
+    function startQuizMode(mode, level) {
+      QuizState.mode = mode;
+      QuizState.level = level;
+      QuizState.qIndex = 0;
+      QuizState.score = 0;
+      QuizState.streak = 0;
+
+      const modeBadge = document.getElementById('quiz-mode-badge');
+      if (mode === 'triangle') {
+        modeBadge.className = 'px-3 py-1 rounded-xl bg-rose-100 text-rose-800 font-extrabold text-xs sm:text-sm';
+        modeBadge.textContent = '三角形モード';
+      } else {
+        modeBadge.className = 'px-3 py-1 rounded-xl bg-sky-100 text-sky-800 font-extrabold text-xs sm:text-sm';
+        modeBadge.textContent = '四角形モード';
+      }
+
+      document.getElementById('quiz-level-badge').textContent = `レベル ${level}`;
+      document.getElementById('quiz-clear-overlay').classList.add('hidden');
+      loadQuizQuestion();
+    }
+
+    function generateQuizQuestion(mode, level, qIndex) {
+      const pool = SHAPE_CATALOG.filter(s => s.category === mode);
+      const targetShape = pool[Math.floor(Math.random() * pool.length)];
+
+      // 拡大図 or 縮図の決定
+      const isEnlarge = qIndex % 2 === 0;
+      const factorLabel = isEnlarge ? (qIndex === 2 ? '1.5倍' : '2倍') : '1/2';
+      const baseScale = isEnlarge ? (qIndex === 2 ? 0.85 : 0.72) : 1.36;
+      const targetScale = isEnlarge ? (qIndex === 2 ? 1.275 : 1.44) : 0.68;
+
+      // レベル別の選択肢数と回転有無
+      const choiceCountsByLv = {
+        1: [2, 3, 3, 4, 4],
+        2: [4, 4, 5, 5, 6],
+        3: [6, 6, 7, 8, 9]
+      };
+      const totalChoices = (choiceCountsByLv[level] || choiceCountsByLv[1])[qIndex] || 4;
+      const allowRotation = level >= 2;
+      const rotAngles = [0, 30, 45, 60, 90, 120, 150, 180, 225, 270];
+      const pickRot = () => (allowRotation ? rotAngles[Math.floor(Math.random() * rotAngles.length)] : 0);
+
+      const choices = [];
+      const usedKeys = new Set();
+
+      const addChoice = (item) => {
+        const key = `${item.shape.id}_${item.scaleX.toFixed(2)}_${item.scaleY.toFixed(2)}_${item.rotation}`;
+        if (usedKeys.has(key)) return false;
+        usedKeys.add(key);
+        choices.push(item);
+        return true;
+      };
+
+      // 正解カード
+      addChoice({
+        id: 'c_correct',
+        shape: targetShape,
+        scaleX: targetScale,
+        scaleY: targetScale,
+        rotation: pickRot(),
+        isCorrect: true,
+        reason: ''
+      });
+
+      // 誤答候補（縦横比ちがい・等倍・別図形）をバランスよく追加
+      const otherShapes = pool.filter(s => s.id !== targetShape.id);
+      const distractorTemplates = [
+        () => ({
+          shape: targetShape,
+          scaleX: targetScale * 1.36,
+          scaleY: targetScale * 0.72,
+          rotation: pickRot(),
+          reason: '横だけにのびていて、たてと横の割合がちがうよ（対応する角の大きさが変わってしまうね）。'
+        }),
+        () => ({
+          shape: targetShape,
+          scaleX: targetScale * 0.72,
+          scaleY: targetScale * 1.36,
+          rotation: pickRot(),
+          reason: 'たてだけにのびていて、たてと横の割合がちがうよ（形が変わってしまっているね）。'
+        }),
+        () => ({
+          shape: targetShape,
+          scaleX: baseScale,
+          scaleY: baseScale,
+          rotation: pickRot(),
+          reason: `もとの図形と 同じ大きさ（1倍）になっているよ！「${factorLabel}の${isEnlarge ? '拡大図' : '縮図'}」をさがそう。`
+        }),
+        () => {
+          const other = otherShapes[Math.floor(Math.random() * otherShapes.length)] || targetShape;
+          return {
+            shape: other,
+            scaleX: targetScale,
+            scaleY: targetScale,
+            rotation: pickRot(),
+            reason: `これは「${other.name}」で、もとの「${targetShape.name}」とは別の図形だよ。`
+          };
+        }
+      ];
+
+      let guard = 0;
+      while (choices.length < totalChoices && guard < 60) {
+        const tpl = distractorTemplates[guard % distractorTemplates.length];
+        const cand = tpl();
+        addChoice({
+          id: `c_wrong_${choices.length}_${guard}`,
+          ...cand,
+          isCorrect: false
+        });
+        guard++;
+      }
+
+      // シャッフル
+      choices.sort(() => Math.random() - 0.5);
+
+      return {
+        isEnlarge,
+        factorLabel,
+        baseScale,
+        targetScale,
+        targetShape,
+        allowRotation,
+        choices
+      };
+    }
+
+    function loadQuizQuestion() {
+      QuizState.answered = false;
+      const q = generateQuizQuestion(QuizState.mode, QuizState.level, QuizState.qIndex);
+      QuizState.currentQ = q;
+
+      document.getElementById('quiz-progress-badge').textContent = `だい ${QuizState.qIndex + 1} / ${QUIZ_TOTAL_QUESTIONS} 問`;
+      document.getElementById('quiz-choices-badge').textContent = `（${q.choices.length}択）`;
+      document.getElementById('quiz-streak').textContent = QuizState.streak;
+      document.getElementById('quiz-score').textContent = QuizState.score;
+
+      const banner = document.getElementById('quiz-question-banner');
+      if (q.isEnlarge) {
+        banner.className = 'w-full py-3 px-4 rounded-2xl text-center font-extrabold text-lg sm:text-xl lg:text-2xl shadow-xs bg-rose-500 text-white';
+        banner.innerHTML = `<i class="fa-solid fa-up-right-and-down-left-from-center mr-1.5"></i>「${q.factorLabel}の 拡大図」を 選ぼう！`;
+      } else {
+        banner.className = 'w-full py-3 px-4 rounded-2xl text-center font-extrabold text-lg sm:text-xl lg:text-2xl shadow-xs bg-sky-600 text-white';
+        banner.innerHTML = `<i class="fa-solid fa-down-left-and-up-right-to-center mr-1.5"></i>「${q.factorLabel} の 縮図」を 選ぼう！`;
+      }
+
+      document.getElementById('quiz-shape-name').textContent = q.targetShape.name;
+
+      const baseWrap = document.querySelector('.quiz-svg-wrap');
+      if (baseWrap) {
+        if (AppState.showGrid) baseWrap.classList.add('svg-grid-bg');
+        else baseWrap.classList.remove('svg-grid-bg');
+      }
+
+      // お題の図形と全選択肢の倍率比率を保ったまま、枠内に見切れず収まる共通スケール係数を自動算出
+      const baseItem = {
+        shape: q.targetShape,
+        scaleX: q.baseScale,
+        scaleY: q.baseScale,
+        rotation: 0
+      };
+      const sharedFitScale = computeGroupAutoFitScale([baseItem, ...q.choices], 104);
+
+      drawShapeIntoSvg(document.getElementById('quiz-base-svg'), {
+        ...baseItem,
+        fitScale: sharedFitScale
+      });
+
+      const rotNote = document.getElementById('quiz-rotation-note');
+      if (q.allowRotation) rotNote.classList.remove('hidden');
+      else rotNote.classList.add('hidden');
+
+      const fb = document.getElementById('quiz-feedback');
+      fb.className = 'w-full min-h-[64px] rounded-2xl p-3 text-center text-sm sm:text-base font-extrabold flex items-center justify-center bg-slate-50 text-slate-600 border border-slate-200';
+      fb.textContent = '右（下）の中から ぴったり合う図形を 1つ選ぼう！';
+
+      document.getElementById('quiz-next-btn').classList.add('hidden');
+
+      // 候補グリッド描画（カードサイズに合わせて自動フィットするレスポンシブSVG）
+      const grid = document.getElementById('quiz-choices-grid');
+      const count = q.choices.length;
+      grid.className = count <= 4
+        ? 'grid grid-cols-2 gap-3.5 sm:gap-4 flex-1'
+        : 'grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-4 flex-1';
+
+      grid.innerHTML = q.choices.map((ch, idx) => `
+        <button type="button" id="quiz-choice-${ch.id}" onclick="handleQuizChoice('${ch.id}')"
+          class="shape-card svg-grid-target ${AppState.showGrid ? 'svg-grid-bg' : ''} rounded-3xl bg-slate-50 border-2 border-slate-200 hover:border-indigo-400 p-2.5 sm:p-3.5 flex flex-col items-center justify-center relative cursor-pointer overflow-hidden min-h-[130px]">
+          <span class="absolute top-2 left-2.5 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white border-2 border-slate-300 text-slate-700 text-xs sm:text-sm font-extrabold flex items-center justify-center shadow-2xs z-10">
+            ${idx + 1}
+          </span>
+          <div class="w-full h-full flex-1 flex items-center justify-center min-h-0">
+            <svg id="quiz-svg-${ch.id}" viewBox="-120 -120 240 240" preserveAspectRatio="xMidYMid meet" class="w-full h-full max-w-[180px] max-h-[180px] pointer-events-none"></svg>
+          </div>
+        </button>
+      `).join('');
+
+      q.choices.forEach(ch => {
+        drawShapeIntoSvg(document.getElementById(`quiz-svg-${ch.id}`), {
+          shape: ch.shape,
+          scaleX: ch.scaleX,
+          scaleY: ch.scaleY,
+          rotation: ch.rotation,
+          fitScale: sharedFitScale
+        });
+      });
+    }
+
+    function handleQuizChoice(choiceId) {
+      if (QuizState.answered) return;
+      const q = QuizState.currentQ;
+      const chosen = q.choices.find(c => c.id === choiceId);
+      if (!chosen) return;
+
+      const cardEl = document.getElementById(`quiz-choice-${choiceId}`);
+      const fb = document.getElementById('quiz-feedback');
+
+      if (chosen.isCorrect) {
+        SoundFX.correct();
+        QuizState.answered = true;
+        QuizState.score++;
+        QuizState.streak++;
+        ProgressStore.recordCorrectAnswer();
+
+        document.getElementById('quiz-streak').textContent = QuizState.streak;
+        document.getElementById('quiz-score').textContent = QuizState.score;
+
+        if (cardEl) {
+          cardEl.classList.remove('border-slate-200');
+          cardEl.classList.add('border-emerald-500', 'bg-emerald-50', 'ring-4', 'ring-emerald-200', 'animate-pop');
+        }
+
+        q.choices.forEach(c => {
+          const btn = document.getElementById(`quiz-choice-${c.id}`);
+          if (btn) btn.disabled = true;
+        });
+
+        fb.className = 'w-full min-h-[64px] rounded-2xl p-3 text-center text-sm sm:text-base font-extrabold flex items-center justify-center bg-emerald-50 text-emerald-800 border-2 border-emerald-300 animate-pop';
+        fb.innerHTML = `<span><i class="fa-solid fa-circle-check mr-1"></i>大せいかい！対応する角の大きさが同じで、辺の長さの比もすべて「${q.factorLabel}」になっているね！</span>`;
+
+        if (QuizState.qIndex + 1 < QUIZ_TOTAL_QUESTIONS) {
+          document.getElementById('quiz-next-btn').classList.remove('hidden');
+        } else {
+          const newlyUnlocked = ProgressStore.markCleared(QuizState.mode, QuizState.level);
+          setTimeout(() => {
+            completeQuizLevel(newlyUnlocked);
+          }, 700);
+        }
+      } else {
+        SoundFX.wrong();
+        QuizState.streak = 0;
+        document.getElementById('quiz-streak').textContent = '0';
+
+        if (cardEl) {
+          cardEl.classList.remove('animate-shake');
+          void cardEl.offsetWidth;
+          cardEl.classList.add('animate-shake', 'border-rose-400', 'bg-rose-50', 'opacity-65');
+          cardEl.disabled = true;
+        }
+
+        fb.className = 'w-full min-h-[64px] rounded-2xl p-3 text-center text-sm sm:text-base font-extrabold flex items-center justify-center bg-rose-50 text-rose-700 border-2 border-rose-200';
+        fb.innerHTML = `<span><i class="fa-solid fa-circle-xmark mr-1"></i>おしい！${chosen.reason}</span>`;
+      }
+    }
+
+    function nextQuizQuestion() {
+      SoundFX.click();
+      QuizState.qIndex++;
+      loadQuizQuestion();
+    }
+
+    function retryQuizLevel() {
+      SoundFX.click();
+      startQuizMode(QuizState.mode, QuizState.level);
+    }
+
+    function goToNextQuizLevel() {
+      SoundFX.click();
+      if (QuizState.level < 3) {
+        AppState.selectedLevel = QuizState.level + 1;
+        ProgressStore.save();
+        startQuizMode(QuizState.mode, QuizState.level + 1);
+      } else {
+        goHome();
+      }
+    }
+
+    function completeQuizLevel(newlyUnlocked) {
+      SoundFX.clear();
+      const modeLabel = MODE_LEVEL_THEME[QuizState.mode].modeLabel;
+
+      document.getElementById('quiz-clear-title').textContent = `${modeLabel} レベル${QuizState.level} クリア！`;
+      document.getElementById('quiz-clear-desc').textContent = `全${QUIZ_TOTAL_QUESTIONS}問に見事せいかい！拡大図と縮図の見分け方がバッチリだね！`;
+
+      const unlockBanner = document.getElementById('quiz-unlock-banner');
+      const nextBtn = document.getElementById('quiz-next-level-btn');
+
+      if (QuizState.level < 3) {
+        unlockBanner.textContent = newlyUnlocked
+          ? `🎉 新しく「レベル ${QuizState.level + 1}」が 解放されたよ！`
+          : `「レベル ${QuizState.level + 1}」に挑戦できるよ！`;
+        unlockBanner.classList.remove('hidden');
+        nextBtn.classList.remove('hidden');
+      } else {
+        unlockBanner.textContent = `👑 「${modeLabel}」の全レベルを制覇しました！おめでとう！`;
+        unlockBanner.classList.remove('hidden');
+        nextBtn.classList.add('hidden');
+      }
+
+      document.getElementById('quiz-clear-overlay').classList.remove('hidden');
+    }
+
+    /* ==========================================================================
+       5. ミックスモード（ペア探し）
+       ========================================================================== */
+    const MIX_LEVEL_CONFIG = {
+      1: { pairs: 3, rotate: false, colsClass: 'grid-cols-2 sm:grid-cols-3' },
+      2: { pairs: 4, rotate: true,  colsClass: 'grid-cols-2 sm:grid-cols-4' },
+      3: { pairs: 6, rotate: true,  colsClass: 'grid-cols-3 sm:grid-cols-4' }
+    };
+
+    const MixState = {
+      level: 1,
+      cards: [],
+      selectedCardIds: [],
+      matchedPairIds: [],
+      moves: 0,
+      isChecking: false
+    };
+
+    function initMixStage(level) {
+      MixState.level = level;
+      MixState.selectedCardIds = [];
+      MixState.matchedPairIds = [];
+      MixState.moves = 0;
+      MixState.isChecking = false;
+
+      const cfg = MIX_LEVEL_CONFIG[level] || MIX_LEVEL_CONFIG[1];
+      const shuffledShapes = [...SHAPE_CATALOG].sort(() => Math.random() - 0.5).slice(0, cfg.pairs);
+      const rotPool = [0, 45, 90, 135, 180, 225, 270];
+
+      const deck = [];
+      shuffledShapes.forEach((shape, idx) => {
+        const pairId = `pair_${idx}`;
+        const rotA = cfg.rotate ? rotPool[Math.floor(Math.random() * rotPool.length)] : 0;
+        let rotB = cfg.rotate ? rotPool[Math.floor(Math.random() * rotPool.length)] : 0;
+        if (cfg.rotate && rotB === rotA) rotB = (rotA + 90) % 360;
+
+        // 縮小側カードと拡大側カードのペア
+        deck.push({
+          cardId: `${pairId}_small`,
+          pairId,
+          shape,
+          scaleX: 0.66,
+          scaleY: 0.66,
+          rotation: rotA
+        });
+        deck.push({
+          cardId: `${pairId}_large`,
+          pairId,
+          shape,
+          scaleX: 1.32,
+          scaleY: 1.32,
+          rotation: rotB
+        });
+      });
+
+      MixState.cards = deck.sort(() => Math.random() - 0.5);
+
+      document.getElementById('mix-level-badge').textContent = `レベル ${level}`;
+      document.getElementById('mix-clear-overlay').classList.add('hidden');
+      document.getElementById('mix-feedback').innerHTML =
+        '拡大・縮小の関係になっている <strong>2つの図形</strong> を選んでペアにしよう！';
+
+      renderMixBoard();
+    }
+
+    function renderMixBoard() {
+      const cfg = MIX_LEVEL_CONFIG[MixState.level] || MIX_LEVEL_CONFIG[1];
+      const remainPairs = cfg.pairs - MixState.matchedPairIds.length;
+
+      document.getElementById('mix-remain-badge').textContent = `のこり ${remainPairs} ペア`;
+      document.getElementById('mix-moves-badge').textContent = `えらんだ回数：${MixState.moves}`;
+
+      const grid = document.getElementById('mix-grid');
+      grid.className = `grid ${cfg.colsClass} gap-3.5 sm:gap-4 flex-1`;
+
+      grid.innerHTML = MixState.cards.map(card => {
+        const isMatched = MixState.matchedPairIds.includes(card.pairId);
+        const isSelected = MixState.selectedCardIds.includes(card.cardId);
+
+        let stateClass = 'bg-slate-50 border-2 border-slate-200 hover:border-amber-400';
+        if (isMatched) {
+          stateClass = 'bg-emerald-50 border-2 border-emerald-300 card-matched';
+        } else if (isSelected) {
+          stateClass = 'bg-amber-50 border-3 border-amber-500 ring-4 ring-amber-200 scale-[1.03]';
+        }
+
+        return `
+          <button type="button" id="mix-card-${card.cardId}"
+            onclick="handleMixCardClick('${card.cardId}')"
+            ${isMatched ? 'disabled' : ''}
+            class="shape-card svg-grid-target ${AppState.showGrid ? 'svg-grid-bg' : ''} rounded-3xl p-2.5 sm:p-3.5 flex items-center justify-center relative cursor-pointer overflow-hidden min-h-[115px] ${stateClass}">
+            <div class="w-full h-full flex items-center justify-center min-h-0">
+              <svg id="mix-svg-${card.cardId}" viewBox="-120 -120 240 240" preserveAspectRatio="xMidYMid meet" class="w-full h-full max-w-[168px] max-h-[168px] pointer-events-none"></svg>
+            </div>
+            ${isMatched ? `
+              <span class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-emerald-500 text-white text-sm flex items-center justify-center shadow-2xs z-10">
+                <i class="fa-solid fa-check"></i>
+              </span>
+            ` : ''}
+          </button>
+        `;
+      }).join('');
+
+      const mixFitScale = computeGroupAutoFitScale(MixState.cards, 102);
+
+      MixState.cards.forEach(card => {
+        drawShapeIntoSvg(document.getElementById(`mix-svg-${card.cardId}`), {
+          shape: card.shape,
+          scaleX: card.scaleX,
+          scaleY: card.scaleY,
+          rotation: card.rotation,
+          fitScale: mixFitScale
+        });
+      });
+    }
+
+    function handleMixCardClick(cardId) {
+      if (MixState.isChecking) return;
+      const card = MixState.cards.find(c => c.cardId === cardId);
+      if (!card || MixState.matchedPairIds.includes(card.pairId)) return;
+
+      // 同じカードを再タップした場合は選択解除
+      if (MixState.selectedCardIds.includes(cardId)) {
+        SoundFX.click();
+        MixState.selectedCardIds = [];
+        renderMixBoard();
+        return;
+      }
+
+      SoundFX.click();
+      MixState.selectedCardIds.push(cardId);
+      renderMixBoard();
+
+      if (MixState.selectedCardIds.length === 2) {
+        MixState.moves++;
+        MixState.isChecking = true;
+
+        const [id1, id2] = MixState.selectedCardIds;
+        const c1 = MixState.cards.find(c => c.cardId === id1);
+        const c2 = MixState.cards.find(c => c.cardId === id2);
+        const fb = document.getElementById('mix-feedback');
+
+        if (c1.pairId === c2.pairId) {
+          // ペア成立時点で記録を確定（演出中の再読み込みにも対応）
+          ProgressStore.recordCorrectAnswer();
+          const isFinalPair = MixState.matchedPairIds.length + 1 >= MIX_LEVEL_CONFIG[MixState.level].pairs;
+          const newlyUnlocked = isFinalPair ? ProgressStore.markCleared('mix', MixState.level) : false;
+          setTimeout(() => {
+            SoundFX.correct();
+            MixState.matchedPairIds.push(c1.pairId);
+            MixState.selectedCardIds = [];
+            MixState.isChecking = false;
+            fb.innerHTML = `<span class="text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>ぴったり！<strong>「${c1.shape.name}」</strong>の 拡大・縮小ペア 発見！</span>`;
+            renderMixBoard();
+
+            const cfg = MIX_LEVEL_CONFIG[MixState.level];
+            if (MixState.matchedPairIds.length >= cfg.pairs) {
+              setTimeout(() => {
+                completeMixLevel(newlyUnlocked);
+              }, 450);
+            }
+          }, 260);
+        } else {
+          // 不一致
+          setTimeout(() => {
+            SoundFX.wrong();
+            const el1 = document.getElementById(`mix-card-${id1}`);
+            const el2 = document.getElementById(`mix-card-${id2}`);
+            [el1, el2].forEach(el => {
+              if (el) {
+                el.classList.add('animate-shake', 'border-rose-400', 'bg-rose-50');
+              }
+            });
+            fb.innerHTML = `<span class="text-rose-600"><i class="fa-solid fa-circle-xmark mr-1"></i>おしい！「${c1.shape.name}」と「${c2.shape.name}」で 形がちがうよ！</span>`;
+
+            setTimeout(() => {
+              MixState.selectedCardIds = [];
+              MixState.isChecking = false;
+              renderMixBoard();
+            }, 650);
+          }, 260);
+        }
+      }
+    }
+
+    function completeMixLevel(newlyUnlocked) {
+      SoundFX.clear();
+
+      document.getElementById('mix-clear-title').textContent = `ミックス レベル${MixState.level} クリア！`;
+      document.getElementById('mix-clear-desc').textContent = `${MixState.moves}回の選択で すべての拡大・縮小ペアを見つけたよ！`;
+
+      const unlockBanner = document.getElementById('mix-unlock-banner');
+      const nextBtn = document.getElementById('mix-next-level-btn');
+
+      if (MixState.level < 3) {
+        unlockBanner.textContent = newlyUnlocked
+          ? `🎉 新しく「レベル ${MixState.level + 1}」が 解放されたよ！`
+          : `「レベル ${MixState.level + 1}」に挑戦できるよ！`;
+        unlockBanner.classList.remove('hidden');
+        nextBtn.classList.remove('hidden');
+      } else {
+        unlockBanner.textContent = `👑 ミックスモードの全レベルを制覇しました！おめでとう！`;
+        unlockBanner.classList.remove('hidden');
+        nextBtn.classList.add('hidden');
+      }
+
+      document.getElementById('mix-clear-overlay').classList.remove('hidden');
+    }
+
+    function nextMixLevel() {
+      SoundFX.click();
+      if (MixState.level < 3) {
+        AppState.selectedLevel = MixState.level + 1;
+        ProgressStore.save();
+        initMixStage(MixState.level + 1);
+      } else {
+        goHome();
+      }
+    }
+
+    /* ==========================================================================
+       6. 初期化
+       ========================================================================== */
+    function bootApp() {
+      ProgressStore.load();
+      applyGridVisualState();
+      document.getElementById('sound-icon').className = SoundFX.enabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+      document.getElementById('sound-btn').classList.toggle('opacity-50', !SoundFX.enabled);
+      renderHomeUI();
+    }
+    bootApp();
+  </script>
+</body>
+</html>
